@@ -113,6 +113,8 @@ export default function ReportsPage() {
   const [drugSearch, setDrugSearch] = useState("");
   const [patientSearch, setPatientSearch] = useState("");
   const drugTerm = drugSearch.trim().toLowerCase(); // คำค้นชื่อยา (ใช้กับทุกรายงาน)
+  // รายงาน "จ่ายยาตามรายชื่อยา": แสดงรายชื่อผู้ป่วยและวันที่จ่ายใต้ยาแต่ละตัว (ปิดได้ถ้าต้องการดูแค่ยอดรวม)
+  const [showByDrugDetail, setShowByDrugDetail] = useState(true);
 
   // ---------- ตัวกรองช่วงวันที่ (ใช้เฉพาะรายงานที่อิง stock_movements) ----------
   const [datePreset, setDatePreset] = useState("month"); // month | quarter | year | custom
@@ -415,9 +417,19 @@ export default function ReportsPage() {
           totalValue: 0,
           missingPriceCount: 0,
           deptSet: new Set(),
+          details: [],
         };
       }
       const qty = Math.abs(r.change_qty || 0);
+      // เก็บรายการจ่ายแต่ละครั้ง (วันที่/ผู้ป่วย/หน่วยงาน/จำนวน/มูลค่า) ไว้แสดงใต้ยาแต่ละตัว
+      map[drugName].details.push({
+        date: thaiDateShort(r.created_at),
+        patient: patientLabel(r),
+        deptName,
+        qty,
+        lineValue: r.unit_price != null ? (qty * r.unit_price).toLocaleString("th-TH", { minimumFractionDigits: 2 }) : "-",
+        _sortDate: r.created_at,
+      });
       map[drugName].txCount += 1;
       map[drugName].totalQty += qty;
       map[drugName].deptSet.add(deptName);
@@ -439,6 +451,8 @@ export default function ReportsPage() {
       totalValue: r.totalValue.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       percentOfTotal: grandValue > 0 ? `${((r.totalValue / grandValue) * 100).toFixed(1)}%` : "-",
       missingPriceCount: r.missingPriceCount > 0 ? r.missingPriceCount : "-",
+      // รายการจ่ายแต่ละครั้ง เรียงวันที่ล่าสุดก่อน (ใช้แสดงใต้ยาแต่ละตัว และใส่ใน Excel)
+      details: r.details.sort((a, b) => new Date(b._sortDate) - new Date(a._sortDate)),
     }));
   }, [dispenseFiltered, reportType, filterDept]);
 
@@ -730,10 +744,14 @@ export default function ReportsPage() {
       XLSX.writeFile(wb, filename);
       return;
     }
-    const wsData = [
-      columns.map((c) => c.label),
-      ...activeRows.map((r) => columns.map((c) => r[c.key])),
-    ];
+    const wsData = [columns.map((c) => c.label)];
+    activeRows.forEach((r) => {
+      wsData.push(columns.map((c) => r[c.key]));
+      if (reportType === "dispense_by_drug" && showByDrugDetail && r.details?.length) {
+        wsData.push(["", "วันที่จ่าย", "ผู้ป่วย (HN)", "หน่วยงาน", "จำนวน", "มูลค่า (บาท)"]);
+        r.details.forEach((dt) => wsData.push(["", dt.date, dt.patient, dt.deptName, dt.qty, dt.lineValue]));
+      }
+    });
     if (reportType === "dispense_by_drug" && dispenseByDrugTotals && activeRows.length > 0) {
       wsData.push([
         `รวมทั้งหมด (${dispenseByDrugTotals.drugCount} ชนิดยา)`,
@@ -956,6 +974,17 @@ export default function ReportsPage() {
                 </div>
               </>
             )}
+            {reportType === "dispense_by_drug" && (
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-600 sm:pb-2.5">
+                <input
+                  type="checkbox"
+                  checked={showByDrugDetail}
+                  onChange={(e) => setShowByDrugDetail(e.target.checked)}
+                  className="h-4 w-4 accent-[#007bff]"
+                />
+                แสดงรายชื่อผู้ป่วยและวันที่จ่าย
+              </label>
+            )}
             <div className="flex-1 min-w-[160px]">
               <label className="mb-1 block text-xs font-bold text-slate-500">ผู้จัดทำรายงาน (ไม่บังคับ)</label>
               <input
@@ -1155,16 +1184,47 @@ export default function ReportsPage() {
                   </tr>
                 ) : (
                   activeRows.map((r, idx) => (
-                    <tr key={idx} className="break-inside-avoid print:break-inside-avoid">
-                      {columns.map((c) => (
-                        <td
-                          key={c.key}
-                          className={`border border-slate-200 px-2.5 py-1.5 print:px-1.5 print:py-1 break-words leading-snug ${c.align === "right" ? "text-right font-semibold" : ""}`}
-                        >
-                          {r[c.key]}
-                        </td>
-                      ))}
-                    </tr>
+                    <React.Fragment key={idx}>
+                      <tr className="break-inside-avoid print:break-inside-avoid">
+                        {columns.map((c) => (
+                          <td
+                            key={c.key}
+                            className={`border border-slate-200 px-2.5 py-1.5 print:px-1.5 print:py-1 break-words leading-snug ${c.align === "right" ? "text-right font-semibold" : ""}`}
+                          >
+                            {r[c.key]}
+                          </td>
+                        ))}
+                      </tr>
+                      {/* รายชื่อผู้ป่วยและวันที่จ่ายของยาตัวนี้ (รายงานจ่ายยาตามรายชื่อยา) */}
+                      {reportType === "dispense_by_drug" && showByDrugDetail && r.details?.length > 0 && (
+                        <tr>
+                          <td colSpan={columns.length} className="border border-slate-200 bg-slate-50/60 px-2.5 py-1.5 print:px-1.5 print:py-1">
+                            <table className="w-full text-xs print:text-[8.5px]" style={{ tableLayout: "fixed" }}>
+                              <thead>
+                                <tr className="text-slate-400">
+                                  <th className="py-0.5 text-left font-bold" style={{ width: "16%" }}>วันที่จ่าย</th>
+                                  <th className="py-0.5 text-left font-bold" style={{ width: "36%" }}>ผู้ป่วย (HN)</th>
+                                  <th className="py-0.5 text-left font-bold" style={{ width: "24%" }}>หน่วยงาน</th>
+                                  <th className="py-0.5 text-right font-bold" style={{ width: "10%" }}>จำนวน</th>
+                                  <th className="py-0.5 text-right font-bold" style={{ width: "14%" }}>มูลค่า (บาท)</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {r.details.map((dt, i) => (
+                                  <tr key={i} className="border-t border-dashed border-slate-200 text-slate-600">
+                                    <td className="py-0.5 align-top">{dt.date}</td>
+                                    <td className="py-0.5 align-top break-words">{dt.patient}</td>
+                                    <td className="py-0.5 align-top break-words">{dt.deptName}</td>
+                                    <td className="py-0.5 text-right align-top font-semibold">{dt.qty}</td>
+                                    <td className="py-0.5 text-right align-top">{dt.lineValue}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
                   ))
                 )}
                 {reportType === "dispense_by_drug" && dispenseByDrugTotals && activeRows.length > 0 && (
