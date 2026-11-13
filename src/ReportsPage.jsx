@@ -15,6 +15,8 @@ import {
   Pill,
   ListOrdered,
   ArrowLeftRight,
+  Search,
+  X,
 } from "lucide-react";
 import { useAvdcData } from "./useAvdcData";
 import { supabase } from "./supabaseClient";
@@ -82,6 +84,12 @@ function getDateRange(preset, customFrom, customTo) {
   return { from, to };
 }
 
+// ข้อความผู้ป่วยสำหรับแสดงในรายงาน: "คำนำหน้า+ชื่อ (HN)"
+function patientLabel(r) {
+  const name = [r.patient_prefix, r.patient_name].filter(Boolean).join("") || "-";
+  return r.patient_hn ? `${name} (${r.patient_hn})` : name;
+}
+
 const REPORT_TYPES = [
   { key: "stock", label: "คงคลังตามหน่วยงาน", desc: "ยอดคงเหลือของยาแต่ละตัว แยกตามหน่วยงาน", icon: Building2 },
   { key: "watch", label: "ยาที่ต้องติดตาม (Min/Max)", desc: "รายการต่ำกว่า Min / ใกล้ต่ำกว่า Min / เกิน Max", icon: AlertTriangle },
@@ -101,6 +109,10 @@ export default function ReportsPage() {
   const [reportType, setReportType] = useState("stock");
   const [filterDept, setFilterDept] = useState("all");
   const [preparedBy, setPreparedBy] = useState("");
+  // ค้นหาในรายงานจ่ายยา: ชื่อยา และ ชื่อคนไข้/HN (กรองจากข้อมูลที่ดึงมาตามช่วงวันที่แล้ว)
+  const [drugSearch, setDrugSearch] = useState("");
+  const [patientSearch, setPatientSearch] = useState("");
+  const drugTerm = drugSearch.trim().toLowerCase(); // คำค้นชื่อยา (ใช้กับทุกรายงาน)
 
   // ---------- ตัวกรองช่วงวันที่ (ใช้เฉพาะรายงานที่อิง stock_movements) ----------
   const [datePreset, setDatePreset] = useState("month"); // month | quarter | year | custom
@@ -157,6 +169,22 @@ export default function ReportsPage() {
       cancelled = true;
     };
   }, [isDispenseReport, dateFrom, dateTo]);
+
+  // กรองข้อมูลจ่ายยาตามคำค้นหา (ไม่สนตัวพิมพ์เล็ก/ใหญ่) แล้วให้ทุกรายงานจ่ายยาใช้ข้อมูลชุดนี้ร่วมกัน
+  // - ชื่อยา: ค้นจากชื่อยา
+  // - ชื่อคนไข้/HN: ค้นจาก "คำนำหน้า+ชื่อ", "ชื่อ" และ HN
+  const dispenseFiltered = useMemo(() => {
+    const patientTerm = patientSearch.trim().toLowerCase();
+    if (!drugTerm && !patientTerm) return dispenseRaw;
+    return dispenseRaw.filter((r) => {
+      if (drugTerm && !(r.drugs?.name || "").toLowerCase().includes(drugTerm)) return false;
+      if (patientTerm) {
+        const haystack = `${r.patient_prefix || ""}${r.patient_name || ""} ${r.patient_name || ""} ${r.patient_hn || ""}`.toLowerCase();
+        if (!haystack.includes(patientTerm)) return false;
+      }
+      return true;
+    });
+  }, [dispenseRaw, drugTerm, patientSearch]);
 
   // ---------- ดึงข้อมูล "เติมยา/โอนยา" ดิบจาก stock_movements (รองรับทั้งชื่อ reason เก่า transfer_* และใหม่ replenish_*) ----------
   const [replenishRaw, setReplenishRaw] = useState([]);
@@ -246,6 +274,7 @@ export default function ReportsPage() {
       const groupKey = replenishGroupBy === "source" ? r.sourceDept : r.destDept;
       const otherDept = replenishGroupBy === "source" ? r.destDept : r.sourceDept;
       if (filterDept !== "all" && groupKey !== filterDept) return;
+      if (drugTerm && !(r.drugName || "").toLowerCase().includes(drugTerm)) return;
       if (!groups[groupKey]) {
         groups[groupKey] = { deptName: groupKey, items: [], subtotalQty: 0, subtotalValue: 0, missingPriceCount: 0 };
       }
@@ -261,7 +290,7 @@ export default function ReportsPage() {
         subtotalValueText: g.subtotalValue.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       }))
       .sort((a, b) => b.subtotalValue - a.subtotalValue);
-  }, [replenishPairs, reportType, filterDept, replenishGroupBy]);
+  }, [replenishPairs, reportType, filterDept, replenishGroupBy, drugTerm]);
 
   // คอลัมน์รายการยา ใช้แสดงในตารางย่อยของแต่ละหน่วยงาน (รายงาน "เติมยาให้หน่วยงาน")
   // label คอลัมน์ "otherDept" เปลี่ยนความหมายตามมุมมองที่เลือก: กลุ่มตามปลายทาง -> โชว์ต้นทาง / กลุ่มตามต้นทาง -> โชว์ปลายทาง
@@ -280,7 +309,7 @@ export default function ReportsPage() {
   const dispenseByDeptRows = useMemo(() => {
     if (reportType !== "dispense_by_dept") return [];
     const map = {};
-    dispenseRaw.forEach((r) => {
+    dispenseFiltered.forEach((r) => {
       const deptName = r.departments?.name || "ไม่ระบุหน่วยงาน";
       if (filterDept !== "all" && deptName !== filterDept) return;
       if (!map[deptName]) {
@@ -305,13 +334,13 @@ export default function ReportsPage() {
       percentOfTotal: grandValue > 0 ? `${((r.totalValue / grandValue) * 100).toFixed(1)}%` : "-",
       missingPriceCount: r.missingPriceCount > 0 ? r.missingPriceCount : "-",
     }));
-  }, [dispenseRaw, reportType, filterDept]);
+  }, [dispenseFiltered, reportType, filterDept]);
 
   // ---------- รายงาน 5: จ่ายยารายหน่วยงาน (รายการ) — กลุ่มตามหน่วยงาน แต่ละกลุ่มมีรายการยาที่จ่าย ----------
   const dispenseDetailGroups = useMemo(() => {
     if (reportType !== "dispense_by_dept_detail") return [];
     const groups = {};
-    dispenseRaw.forEach((r) => {
+    dispenseFiltered.forEach((r) => {
       const deptName = r.departments?.name || "ไม่ระบุหน่วยงาน";
       if (filterDept !== "all" && deptName !== filterDept) return;
       if (!groups[deptName]) {
@@ -324,6 +353,7 @@ export default function ReportsPage() {
         strength: r.drugs?.strength || "-",
         form: r.drugs?.form || "-",
         date: thaiDateShort(r.created_at),
+        patient: patientLabel(r),
         qty,
         unitPrice: r.unit_price != null ? r.unit_price.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : "-",
         lineValue: lineValue != null ? lineValue.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : "-",
@@ -340,24 +370,38 @@ export default function ReportsPage() {
         subtotalValueText: g.subtotalValue.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       }))
       .sort((a, b) => b.subtotalValue - a.subtotalValue);
-  }, [dispenseRaw, reportType, filterDept]);
+  }, [dispenseFiltered, reportType, filterDept]);
 
   // คอลัมน์รายการยา ใช้แสดงในตารางย่อยของแต่ละหน่วยงาน (รายงาน "จ่ายยารายหน่วยงาน (รายการ)")
-  const detailItemColumns = [
-    { key: "drugName", label: "ชื่อยา", width: "26%" },
-    { key: "strength", label: "ความแรง", width: "10%" },
-    { key: "form", label: "รูปแบบยา", width: "10%" },
-    { key: "date", label: "วันที่จ่าย", width: "15%" },
-    { key: "qty", label: "จำนวน", align: "right", width: "9%" },
-    { key: "unitPrice", label: "ราคา/หน่วย (บาท)", align: "right", width: "15%" },
-    { key: "lineValue", label: "มูลค่า (บาท)", align: "right", width: "15%" },
-  ];
+  // เมื่อค้นหาด้วยชื่อคนไข้/HN หรือชื่อยา จะเพิ่มคอลัมน์ "ผู้ป่วย (HN)" ให้เห็นว่าแต่ละรายการจ่ายให้ใคร
+  // (ลำดับสำคัญ: 3 คอลัมน์ท้ายสุดต้องเป็น จำนวน/ราคา/มูลค่า เสมอ เพราะแถวสรุปรวมและ Excel อิงตำแหน่งนี้)
+  const showPatientColumn = patientSearch.trim() !== "" || drugTerm !== "";
+  const detailItemColumns = showPatientColumn
+    ? [
+        { key: "drugName", label: "ชื่อยา", width: "20%" },
+        { key: "strength", label: "ความแรง", width: "8%" },
+        { key: "form", label: "รูปแบบยา", width: "8%" },
+        { key: "date", label: "วันที่จ่าย", width: "13%" },
+        { key: "patient", label: "ผู้ป่วย (HN)", width: "19%" },
+        { key: "qty", label: "จำนวน", align: "right", width: "8%" },
+        { key: "unitPrice", label: "ราคา/หน่วย (บาท)", align: "right", width: "12%" },
+        { key: "lineValue", label: "มูลค่า (บาท)", align: "right", width: "12%" },
+      ]
+    : [
+        { key: "drugName", label: "ชื่อยา", width: "26%" },
+        { key: "strength", label: "ความแรง", width: "10%" },
+        { key: "form", label: "รูปแบบยา", width: "10%" },
+        { key: "date", label: "วันที่จ่าย", width: "15%" },
+        { key: "qty", label: "จำนวน", align: "right", width: "9%" },
+        { key: "unitPrice", label: "ราคา/หน่วย (บาท)", align: "right", width: "15%" },
+        { key: "lineValue", label: "มูลค่า (บาท)", align: "right", width: "15%" },
+      ];
 
   // ---------- รายงาน 6: จ่ายยาตามรายชื่อยา (มองภาพรวมทุกหน่วยงาน) ----------
   const dispenseByDrugRows = useMemo(() => {
     if (reportType !== "dispense_by_drug") return [];
     const map = {};
-    dispenseRaw.forEach((r) => {
+    dispenseFiltered.forEach((r) => {
       const deptName = r.departments?.name || "ไม่ระบุหน่วยงาน";
       if (filterDept !== "all" && deptName !== filterDept) return;
       const drugName = r.drugs?.name || "-";
@@ -396,7 +440,7 @@ export default function ReportsPage() {
       percentOfTotal: grandValue > 0 ? `${((r.totalValue / grandValue) * 100).toFixed(1)}%` : "-",
       missingPriceCount: r.missingPriceCount > 0 ? r.missingPriceCount : "-",
     }));
-  }, [dispenseRaw, reportType, filterDept]);
+  }, [dispenseFiltered, reportType, filterDept]);
 
   // แถวรวมท้ายตาราง (subtotal) ของรายงาน "จ่ายยาตามรายชื่อยา" — คำนวณแยกจาก rows ข้างบนเพื่อเก็บผลรวมดิบไว้ก่อนแปลงเป็นข้อความ
   const dispenseByDrugTotals = useMemo(() => {
@@ -405,7 +449,7 @@ export default function ReportsPage() {
     let totalQty = 0;
     let totalValue = 0;
     const drugSet = new Set();
-    dispenseRaw.forEach((r) => {
+    dispenseFiltered.forEach((r) => {
       const deptName = r.departments?.name || "ไม่ระบุหน่วยงาน";
       if (filterDept !== "all" && deptName !== filterDept) return;
       const qty = Math.abs(r.change_qty || 0);
@@ -420,12 +464,12 @@ export default function ReportsPage() {
       totalQty,
       totalValueText: totalValue.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     };
-  }, [dispenseRaw, reportType, filterDept]);
+  }, [dispenseFiltered, reportType, filterDept]);
 
   // ---------- รายงาน 7: รายละเอียดรายธุรกรรม (flat list เรียงตามวันที่ล่าสุดก่อน — ไว้ตรวจสอบย้อนหลัง) ----------
   const dispenseDetailFlatRows = useMemo(() => {
     if (reportType !== "dispense_detail") return [];
-    const rows = dispenseRaw
+    const rows = dispenseFiltered
       .filter((r) => filterDept === "all" || r.departments?.name === filterDept)
       .map((r) => {
         const qty = Math.abs(r.change_qty || 0);
@@ -446,12 +490,57 @@ export default function ReportsPage() {
         };
       });
     return rows.sort((a, b) => new Date(b._sortDate) - new Date(a._sortDate));
-  }, [dispenseRaw, reportType, filterDept]);
+  }, [dispenseFiltered, reportType, filterDept]);
+
+  // ---------- สรุปผลการค้นหา (เฉพาะรายงานจ่ายยา เมื่อมีการค้นด้วยชื่อยาหรือชื่อคนไข้/HN) ----------
+  // ตอบคำถามแบบ "Alteplase จ่ายไปกี่หน่วย และจ่ายให้คนไข้ชื่ออะไรบ้าง" — แยกตามยา แต่ละยามียอดรวมและรายชื่อผู้ป่วยพร้อมจำนวนที่ได้รับ
+  const searchSummary = useMemo(() => {
+    if (!isDispenseReport || (!drugTerm && patientSearch.trim() === "")) return null;
+    const UNKNOWN_PATIENT = "ไม่ระบุผู้ป่วย";
+    const byDrug = {};
+    let totalQty = 0;
+    let txCount = 0;
+    const allPatients = new Set();
+    dispenseFiltered.forEach((r) => {
+      const deptName = r.departments?.name || "ไม่ระบุหน่วยงาน";
+      if (filterDept !== "all" && deptName !== filterDept) return;
+      const drugName = r.drugs?.name || "-";
+      if (!byDrug[drugName]) {
+        byDrug[drugName] = {
+          drugName,
+          strength: r.drugs?.strength || "",
+          form: r.drugs?.form || "",
+          totalQty: 0,
+          txCount: 0,
+          patients: {},
+        };
+      }
+      const qty = Math.abs(r.change_qty || 0);
+      const label = patientLabel(r) === "-" ? UNKNOWN_PATIENT : patientLabel(r);
+      const d = byDrug[drugName];
+      d.totalQty += qty;
+      d.txCount += 1;
+      if (!d.patients[label]) d.patients[label] = { label, qty: 0, count: 0 };
+      d.patients[label].qty += qty;
+      d.patients[label].count += 1;
+      totalQty += qty;
+      txCount += 1;
+      if (label !== UNKNOWN_PATIENT) allPatients.add(label);
+    });
+    const drugs = Object.values(byDrug)
+      .map((d) => {
+        const patientList = Object.values(d.patients).sort((a, b) => b.qty - a.qty || a.label.localeCompare(b.label, "th"));
+        return { ...d, patientList, patientCount: patientList.filter((p) => p.label !== UNKNOWN_PATIENT).length };
+      })
+      .sort((a, b) => b.totalQty - a.totalQty);
+    return { drugs, totalQty, txCount, patientCount: allPatients.size };
+  }, [isDispenseReport, dispenseFiltered, filterDept, drugTerm, patientSearch]);
 
   // ---------- รายงาน 1: คงคลังตามหน่วยงาน ----------
   const stockRows = useMemo(() => {
     const rows = [];
     drugRows.forEach((d) => {
+      if (drugTerm && !(d.name || "").toLowerCase().includes(drugTerm)) return;
       Object.entries(d.byDept).forEach(([deptName, cell]) => {
         if (filterDept !== "all" && deptName !== filterDept) return;
         if (!cell || !cell.quantity) return;
@@ -476,12 +565,13 @@ export default function ReportsPage() {
       });
     });
     return rows.sort((a, b) => a.drugName.localeCompare(b.drugName, "th") || a.deptName.localeCompare(b.deptName, "th"));
-  }, [drugRows, filterDept, lotsByDrugDept]);
+  }, [drugRows, filterDept, lotsByDrugDept, drugTerm]);
 
   // ---------- รายงาน 2: ยาที่ต้องติดตาม (Min/Max) ----------
   const watchRows = useMemo(() => {
     const rows = [];
     drugRows.forEach((d) => {
+      if (drugTerm && !(d.name || "").toLowerCase().includes(drugTerm)) return;
       Object.entries(d.byDept).forEach(([deptName, cell]) => {
         if (filterDept !== "all" && deptName !== filterDept) return;
         const status = statusOf(cell);
@@ -509,11 +599,13 @@ export default function ReportsPage() {
     });
     const order = { low: 0, near: 1, over: 2 };
     return rows.sort((a, b) => order[a.statusKey] - order[b.statusKey] || a.drugName.localeCompare(b.drugName, "th"));
-  }, [drugRows, filterDept, lotsByDrugDept]);
+  }, [drugRows, filterDept, lotsByDrugDept, drugTerm]);
 
   // ---------- รายงาน 3: ยาใกล้หมดอายุ ----------
   const expiringRows = useMemo(() => {
-    const rows = filterDept === "all" ? expiringLots : expiringLots.filter((l) => l.departmentName === filterDept);
+    const rows = (filterDept === "all" ? expiringLots : expiringLots.filter((l) => l.departmentName === filterDept)).filter(
+      (l) => !drugTerm || (l.drugName || "").toLowerCase().includes(drugTerm)
+    );
     return rows.map((l) => ({
       drugName: l.drugName,
       strength: l.strength || "-",
@@ -524,7 +616,7 @@ export default function ReportsPage() {
       expDate: thaiDateShort(l.expDate),
       daysLeft: l.daysLeft,
     }));
-  }, [expiringLots, filterDept]);
+  }, [expiringLots, filterDept, drugTerm]);
 
   const activeConfig = REPORT_TYPES.find((r) => r.key === reportType);
   const activeRows =
@@ -817,6 +909,54 @@ export default function ReportsPage() {
               </select>
             </div>
             <div className="flex-1 min-w-[160px]">
+              <label className="mb-1 block text-xs font-bold text-slate-500">ค้นหาชื่อยา</label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={drugSearch}
+                  onChange={(e) => setDrugSearch(e.target.value)}
+                  placeholder="พิมพ์ชื่อยา..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-9 pr-8 text-sm outline-none focus:border-blue-500 focus:bg-white"
+                />
+                {drugSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setDrugSearch("")}
+                    title="ล้างคำค้นหา"
+                    className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+            {isDispenseReport && (
+              <>
+                <div className="flex-1 min-w-[160px]">
+                  <label className="mb-1 block text-xs font-bold text-slate-500">ค้นหาชื่อคนไข้ / HN</label>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      value={patientSearch}
+                      onChange={(e) => setPatientSearch(e.target.value)}
+                      placeholder="พิมพ์ชื่อคนไข้ หรือ HN..."
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-9 pr-8 text-sm outline-none focus:border-blue-500 focus:bg-white"
+                    />
+                    {patientSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setPatientSearch("")}
+                        title="ล้างคำค้นหา"
+                        className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+            <div className="flex-1 min-w-[160px]">
               <label className="mb-1 block text-xs font-bold text-slate-500">ผู้จัดทำรายงาน (ไม่บังคับ)</label>
               <input
                 value={preparedBy}
@@ -866,6 +1006,8 @@ export default function ReportsPage() {
               </p>
               <p className="text-sm font-bold text-slate-600">{activeConfig.label}</p>
               {filterDept !== "all" && <p className="text-xs text-slate-400">เฉพาะหน่วยงาน: {filterDept}</p>}
+              {drugSearch.trim() && <p className="text-xs text-slate-400">ค้นหาชื่อยา: {drugSearch.trim()}</p>}
+              {isDispenseReport && patientSearch.trim() && <p className="text-xs text-slate-400">ค้นหาคนไข้/HN: {patientSearch.trim()}</p>}
               {isDateFilteredReport && dateFrom && dateTo && (
                 <p className="text-xs text-slate-400">ช่วงวันที่: {thaiDateShort(dateFrom)} – {thaiDateShort(dateTo)}</p>
               )}
@@ -876,6 +1018,51 @@ export default function ReportsPage() {
               <p>ทั้งหมด {activeRows.length} รายการ</p>
             </div>
           </div>
+
+          {/* สรุปผลการค้นหา: ยอดจ่ายรวมและรายชื่อคนไข้ที่ได้รับ (เมื่อค้นด้วยชื่อยา/ชื่อคนไข้ในรายงานจ่ายยา) */}
+          {searchSummary && (
+            <div className="mb-4 space-y-3">
+              <p className="text-xs font-bold text-slate-500">
+                สรุปผลการค้นหา: จ่ายรวม{" "}
+                <span className="text-sm font-black" style={{ color: NAVY }}>{searchSummary.totalQty.toLocaleString("th-TH")}</span>{" "}
+                หน่วย · {searchSummary.txCount} ครั้ง · {searchSummary.patientCount} ราย
+              </p>
+              {searchSummary.drugs.length === 0 ? (
+                <p className="rounded-xl border border-slate-200 px-3 py-4 text-center text-xs text-slate-400">
+                  ไม่พบรายการจ่ายที่ตรงกับคำค้นหาในช่วงวันที่นี้
+                </p>
+              ) : (
+                searchSummary.drugs.map((d) => (
+                  <div key={d.drugName} className="break-inside-avoid rounded-xl border border-slate-200 p-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <p className="text-sm font-black" style={{ color: NAVY }}>
+                        {d.drugName}
+                        {d.strength ? ` ${d.strength}` : ""}
+                        {d.form ? <span className="ml-2 text-xs font-bold text-slate-400">{d.form}</span> : null}
+                      </p>
+                      <p className="text-xs font-bold text-slate-600">
+                        จ่ายรวม <span className="text-sm font-black" style={{ color: NAVY }}>{d.totalQty.toLocaleString("th-TH")}</span> หน่วย
+                        {" "}· {d.txCount} ครั้ง · {d.patientCount} ราย
+                      </p>
+                    </div>
+                    <ul className="mt-2 grid grid-cols-1 gap-x-6 text-xs text-slate-600 sm:grid-cols-2">
+                      {d.patientList.slice(0, 30).map((p) => (
+                        <li key={p.label} className="flex items-baseline justify-between gap-2 border-b border-dashed border-slate-100 py-0.5">
+                          <span className="min-w-0 truncate">{p.label}</span>
+                          <span className="shrink-0 font-bold">
+                            {p.qty.toLocaleString("th-TH")} หน่วย{p.count > 1 ? ` (${p.count} ครั้ง)` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {d.patientList.length > 30 && (
+                      <p className="mt-1 text-[11px] text-slate-400">และอีก {d.patientList.length - 30} ราย (ดูครบในตารางด้านล่าง)</p>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
 
           {/* ตารางรายงาน */}
           {isGroupedReport ? (
