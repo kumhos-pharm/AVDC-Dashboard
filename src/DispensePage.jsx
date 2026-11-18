@@ -30,6 +30,8 @@ export default function DispensePage() {
     });
 
     if (result.isConfirmed) {
+      // ล้างฉบับร่างฟอร์มที่ค้างไว้ (มีข้อมูลผู้ป่วย) กันคนถัดไปที่ใช้เครื่องเดียวกันเห็น
+      try { sessionStorage.removeItem("dispense-form-draft-v1"); } catch { /* ignore */ }
       await signOut();
       Swal.fire({
         icon: "success",

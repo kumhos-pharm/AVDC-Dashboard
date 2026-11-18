@@ -50,13 +50,34 @@ const swalBase = {
   customClass: { popup: "font-['Kanit']" },
 };
 
+// ---------- ฉบับร่างของฟอร์ม (กันข้อมูลหายเวลาสลับแท็บแล้วหน้าถูก remount) ----------
+// เก็บใน sessionStorage: อยู่รอดตอน component ถูก unmount/mount ใหม่ และ refresh หน้า แต่หายเมื่อปิดแท็บ
+const DRAFT_KEY = "dispense-form-draft-v1";
+const loadDraft = () => {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+const saveDraft = (draft) => {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    /* เต็ม/ถูกบล็อก — ข้ามไปเงียบ ๆ */
+  }
+};
+
 // props:
 // - onSaved: เรียกหลังบันทึกสำเร็จ (ทั้งกรณีจ่ายยาใหม่ และแก้ไขรายการเดิม)
 // - editingRow: แถวจาก "ประวัติบันทึกล่าสุด" ที่กำลังแก้ไขอยู่ (null = โหมดจ่ายยาใหม่ตามปกติ)
 // - onCancelEdit: เรียกเมื่อผู้ใช้กดยกเลิกการแก้ไข หรือบันทึกการแก้ไขสำเร็จแล้ว
 export default function DispenseForm({ onSaved, editingRow, onCancelEdit }) {
   const isEditMode = !!editingRow;
-  const [formData, setFormData] = useState({
+  // อ่านฉบับร่างครั้งเดียวตอน mount ใช้เป็นค่าเริ่มต้นของ state ด้านล่าง
+  const [initialDraft] = useState(loadDraft);
+  const defaultFormData = {
     prefix: "",
     patientName: "",
     hn: "",
@@ -77,26 +98,31 @@ export default function DispenseForm({ onSaved, editingRow, onCancelEdit }) {
     expDateRaw: "",
     maxQuantity: undefined,
     unitPrice: null,        // ราคาต่อหน่วยของล็อตที่เลือก (มาจาก v_dispensable_lots.unit_price)
-  });
+  };
+  const [formData, setFormData] = useState(
+    initialDraft?.formData ? { ...defaultFormData, ...initialDraft.formData } : defaultFormData
+  );
 
   // หน่วยงานที่จ่าย (ต้องเลือกก่อน เพราะสต็อก/ล็อตที่ค้นหาได้ผูกกับหน่วยงานนี้)
-  const [departmentId, setDepartmentId] = useState("");
+  const [departmentId, setDepartmentId] = useState(initialDraft?.departmentId ?? "");
   const [departments, setDepartments] = useState([]);
 
   // โหมดของฟอร์ม: "dispense" = จ่ายยาให้ผู้ป่วย, "replenish" = เติมยาหน่วยงาน, "return" = รับคืนยาจากตึก
-  const [mode, setMode] = useState("dispense");
+  const [mode, setMode] = useState(initialDraft?.mode ?? "dispense");
   // state โหมดรับคืนยา
-  const [returnForm, setReturnForm] = useState({ drugName: "", ward: "", dest: "", staffName: "" });
+  const [returnForm, setReturnForm] = useState(
+    initialDraft?.returnForm ?? { drugName: "", ward: "", dest: "", staffName: "" }
+  );
   // รายการ Lot ที่คืน — คืนได้หลาย Lot ในการบันทึกครั้งเดียว (ยาตัวเดียวกัน แต่ละ Lot มีเลข Lot/จำนวน/วันหมดอายุของตัวเอง)
   const EMPTY_RETURN_LOT = { lot: "", qty: "", expDate: "" };
-  const [returnLots, setReturnLots] = useState([EMPTY_RETURN_LOT]);
+  const [returnLots, setReturnLots] = useState(initialDraft?.returnLots ?? [EMPTY_RETURN_LOT]);
   const [returnLoading, setReturnLoading] = useState(false);
   const [allDrugs, setAllDrugs] = useState([]);
   const [drugSuggestions, setDrugSuggestions] = useState([]);
   const [showDrugSug, setShowDrugSug] = useState(false);
   const [returnStaffSuggestions, setReturnStaffSuggestions] = useState([]);
   const [showReturnStaffSug, setShowReturnStaffSug] = useState(false);
-  const [destDepartmentId, setDestDepartmentId] = useState("");
+  const [destDepartmentId, setDestDepartmentId] = useState(initialDraft?.destDepartmentId ?? "");
 
   // หน่วยงานหลัก (ศูนย์ AVDC / Phar-OPD) คือต้นทางเดียวที่เติมยาให้หน่วยงานอื่นได้
 const sourceDepartments = departments.filter((d) => d.is_home);
@@ -118,7 +144,14 @@ const sourceDepartments = departments.filter((d) => d.is_home);
 
   // ตะกร้ายาที่จะจ่ายให้ผู้ป่วยคนนี้ — จ่ายได้หลายรายการยาในการบันทึกครั้งเดียว
   // แต่ละแถวเก็บยา+ล็อต+จำนวนที่เลือกไว้ ก่อนกด "บันทึกทั้งหมด" ทีเดียว (เฉพาะโหมดจ่ายยาปกติ ไม่ใช้ตอนเติมยา/แก้ไข)
-  const [cart, setCart] = useState([]);
+  const [cart, setCart] = useState(initialDraft?.cart ?? []);
+
+  // บันทึกฉบับร่างทุกครั้งที่ข้อมูลในฟอร์มเปลี่ยน (ข้ามตอนอยู่ในโหมดแก้ไขรายการเดิม)
+  // หลังบันทึกสำเร็จ/รีเซ็ตฟอร์ม ค่าว่างจะถูกเขียนทับเอง ฉบับร่างเก่าจึงไม่ค้าง
+  useEffect(() => {
+    if (isEditMode) return;
+    saveDraft({ formData, departmentId, destDepartmentId, mode, cart, returnForm, returnLots });
+  }, [isEditMode, formData, departmentId, destDepartmentId, mode, cart, returnForm, returnLots]);
 
   useEffect(() => {
     fetchDepartments();
