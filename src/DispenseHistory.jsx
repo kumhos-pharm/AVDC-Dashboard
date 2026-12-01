@@ -62,6 +62,29 @@ function displayUnit(r) {
   return unitFromForm(r.drug_form) || r.unit || "หน่วย";
 }
 
+// สรุปทุก Lot ที่ยังมีของของยาตัวนี้ในหน่วยงานเดียวกัน — แสดงเฉพาะเมื่อมีมากกว่า 1 Lot
+function LotStockSummary({ r }) {
+  const lots = r.all_lots || [];
+  if (lots.length <= 1) return null;
+  const unit = displayUnit(r);
+  return (
+    <div className="mt-1 rounded-md border border-emerald-100 bg-emerald-50/50 px-2 py-1 text-[12px] text-slate-600">
+      <div className="font-bold text-emerald-700">
+        คงเหลือทุก Lot ({lots.length} Lot) รวม {r.total_remaining} {unit}
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+        {lots.map((l) => (
+          <span key={l.id}>
+            Lot: <span className="font-semibold text-slate-700">{l.lot || "-"}</span>{" "}
+            <span className="font-bold text-emerald-600">{l.quantity}</span> {unit}{" "}
+            <span className="text-slate-400">(Exp {formatExpDate(l.exp_date)})</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const ITEMS_PER_PAGE = 5;
 
 // ตั้งค่าธีมสีของ SweetAlert ให้เข้ากับฟอนต์/โทนสีของระบบ
@@ -322,7 +345,7 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                 {r.isBatch ? (
                   /* การ์ดที่รวมหลายยา (จ่ายพร้อมกันจากตะกร้า) — แสดงเป็นรายการยาแต่ละตัวแทนแถวเดียว */
                   <div className="space-y-1.5">
-                    {r.items.map((item) => (
+                    {r.items.map((item, itemIdx) => (
                       <div
                         key={item.id}
                         className="rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1.5"
@@ -355,6 +378,10 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                             Exp: {formatExpDate(item.exp_date)}
                           </span>
                         </div>
+                        {/* ยาตัวเดียวกันที่ถูกแบ่งจ่ายหลาย Lot จะมีหลายแถว — โชว์สรุปทุก Lot แค่แถวแรก */}
+                        {r.items.findIndex((x) => x.drug_id === item.drug_id) === itemIdx && (
+                          <LotStockSummary r={item} />
+                        )}
                       </div>
                     ))}
                   </div>
@@ -398,6 +425,7 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                     Exp: {formatExpDate(r.exp_date)}
                   </span>
                 </div>
+                {!isReplenish && <LotStockSummary r={r} />}
                   </>
                 )}
 

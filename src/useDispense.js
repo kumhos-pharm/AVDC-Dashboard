@@ -114,7 +114,7 @@ export function useDispenseHistory(searchTerm) {
           : Promise.resolve({ data: [] }),
         supabase
           .from("drug_lots")
-          .select("department_id, drug_id, lot, quantity")
+          .select("id, department_id, drug_id, lot, quantity, exp_date")
           .in("department_id", departmentIds)
           .in("drug_id", drugIds),
         // ชื่อหน่วยงาน — ใช้แสดง "หน่วยงานที่เติม/หน่วยงานที่จ่าย" ในการ์ดประวัติ
@@ -146,6 +146,18 @@ export function useDispenseHistory(searchTerm) {
         lotMap.set(`${l.department_id}|${l.drug_id}|${l.lot}`, l.quantity);
       });
 
+      // รวมทุกล็อตที่ "ยังมีของ" ของยาตัวเดียวกันในหน่วยงานเดียวกัน (เรียงหมดอายุก่อน) ไว้แสดงในการ์ดประวัติ
+      const lotsByDrug = new Map();
+      (byTextRes.data ?? []).forEach((l) => {
+        if (!(l.quantity > 0)) return;
+        const k = `${l.department_id}|${l.drug_id}`;
+        if (!lotsByDrug.has(k)) lotsByDrug.set(k, []);
+        lotsByDrug.get(k).push({ id: l.id, lot: l.lot, quantity: l.quantity, exp_date: l.exp_date });
+      });
+      lotsByDrug.forEach((arr) =>
+        arr.sort((a, b) => (a.exp_date || "9999-12-31").localeCompare(b.exp_date || "9999-12-31"))
+      );
+
       const deptMap = new Map();
       (deptRes.data ?? []).forEach((d) => deptMap.set(String(d.id), d.name));
 
@@ -169,6 +181,10 @@ export function useDispenseHistory(searchTerm) {
           r.remaining_qty = lotMap.has(key) ? lotMap.get(key) : null;
         }
         r.department_name = deptMap.get(String(r.department_id)) || null;
+
+        const allLots = lotsByDrug.get(`${r.department_id}|${r.drug_id}`) || [];
+        r.all_lots = allLots;
+        r.total_remaining = allLots.reduce((sum, l) => sum + (l.quantity || 0), 0);
 
         const drugInfo = drugMap.get(String(r.drug_id));
         r.drug_form = drugInfo?.form || r.drug_form || r.form || null;

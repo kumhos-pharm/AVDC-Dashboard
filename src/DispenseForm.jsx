@@ -723,6 +723,14 @@ const sourceDepartments = departments.filter((d) => d.is_home);
         `🏷️ Lot: ${item.lotNumber || "-"}`,
         `📅 EXP: ${item.expDate || "-"}`
       );
+      // ยาตัวนี้ยังมีหลาย Lot ในคลัง → แจ้งทุก Lot ที่เหลือ พร้อมยอดรวม
+      if (item.allLots && item.allLots.length > 1) {
+        const total = item.allLots.reduce((sum, l) => sum + (l.quantity || 0), 0);
+        lines.push(`📚 คงเหลือทุก Lot (${item.allLots.length} Lot) รวม ${total} ${item.unit || ""}:`);
+        item.allLots.forEach((l) => {
+          lines.push(`   • Lot ${l.lot || "-"} | EXP ${l.expDate || "-"} | ${l.quantity} ${item.unit || ""}`);
+        });
+      }
     });
     lines.push(
       "------------------------------",
@@ -1234,10 +1242,32 @@ const sourceDepartments = departments.filter((d) => d.is_home);
         .in("id", lotIds);
       const remainingMap = {};
       (updatedLots || []).forEach((lot) => { remainingMap[lot.id] = lot.quantity; });
-      const itemsWithRemaining = resolvedRows.map((item) => ({
-        ...item,
-        remainingStock: remainingMap[item.lotRowId] ?? "-",
-      }));
+
+      // ดึงทุก Lot ที่ยังเหลือของยาแต่ละตัวในหน่วยงานนี้ (หลังหักสต็อกแล้ว) เรียงหมดอายุก่อน ไว้แจ้งเตือน
+      const drugIdsForNotify = [...new Set(resolvedRows.map((r) => r.drugId).filter(Boolean))];
+      const { data: allLotRows } = await supabase
+        .from("drug_lots")
+        .select("id, drug_id, lot, quantity, exp_date")
+        .eq("department_id", departmentId)
+        .in("drug_id", drugIdsForNotify)
+        .gt("quantity", 0)
+        .order("exp_date", { ascending: true, nullsFirst: false });
+      const lotsByDrug = {};
+      (allLotRows || []).forEach((l) => {
+        if (!lotsByDrug[l.drug_id]) lotsByDrug[l.drug_id] = [];
+        lotsByDrug[l.drug_id].push({ lot: l.lot, quantity: l.quantity, expDate: formatDate(l.exp_date) });
+      });
+      // ยาเดียวกันที่ถูกแบ่งจ่ายหลาย Lot มีหลายแถว — แนบรายการทุก Lot แค่แถวแรกของยานั้น กันข้อความซ้ำ
+      const notifiedDrugs = new Set();
+      const itemsWithRemaining = resolvedRows.map((item) => {
+        const isFirstOfDrug = !notifiedDrugs.has(item.drugId);
+        notifiedDrugs.add(item.drugId);
+        return {
+          ...item,
+          remainingStock: remainingMap[item.lotRowId] ?? "-",
+          allLots: isFirstOfDrug ? lotsByDrug[item.drugId] || [] : [],
+        };
+      });
 
       Swal.fire({
         ...swalBase,
