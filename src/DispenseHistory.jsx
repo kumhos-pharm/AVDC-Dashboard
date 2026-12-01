@@ -63,14 +63,19 @@ function displayUnit(r) {
 }
 
 // สรุปทุก Lot ที่ยังมีของของยาตัวนี้ในหน่วยงานเดียวกัน — แสดงเฉพาะเมื่อมีมากกว่า 1 Lot
-function LotStockSummary({ r }) {
+// - always: แสดงแม้มี Lot เดียวหรือหมดแล้ว (ใช้กับการ์ดเติมยา ให้เห็นยอดคงเหลือที่ต้นทางเสมอ)
+// - label: หัวข้อแทนคำว่า "คงเหลือทุก Lot"
+function LotStockSummary({ r, label, always }) {
   const lots = r.all_lots || [];
-  if (lots.length <= 1) return null;
+  if (!always && lots.length <= 1) return null;
   const unit = displayUnit(r);
+  const head = label
+    ? `${label}${lots.length > 1 ? ` (${lots.length} Lot)` : ""} รวม`
+    : `คงเหลือทุก Lot (${lots.length} Lot) รวม`;
   return (
     <div className="mt-1 rounded-md border border-emerald-100 bg-emerald-50/50 px-2 py-1 text-[12px] text-slate-600">
       <div className="font-bold text-emerald-700">
-        คงเหลือทุก Lot ({lots.length} Lot) รวม {r.total_remaining} {unit}
+        {head} {r.total_remaining} {unit}
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-0.5">
         {lots.map((l) => (
@@ -186,11 +191,14 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
     }
 
     const isReplenishIn = r.reason === "replenish_in";
+    const qtyText = r.isTransfer
+      ? `${r.transfer_lots.length} Lot รวม ${r.transfer_total} ${displayUnit(r)}`
+      : `(Lot ${r.lot || "-"}) จำนวน ${Math.abs(r.change_qty)} ${displayUnit(r)}`;
     const result = await Swal.fire({
       ...swalBase,
       icon: "warning",
       title: "ยกเลิกการเติมยานี้ใช่ไหม?",
-      html: `<b>${r.drug_name || ""}</b> (Lot ${r.lot || "-"}) จำนวน ${Math.abs(r.change_qty)} ${displayUnit(r)}<br/>
+      html: `<b>${r.drug_name || ""}</b> ${qtyText}<br/>
              ${isReplenishIn ? "จะถูกดึงคืน" : "จะถูกยกเลิก"} ทั้ง 2 ฝั่ง (ต้นทาง AVDC และปลายทาง) พร้อมกัน<br/>
              ยอดสต็อกทั้ง 2 หน่วยงานจะถูกคืนกลับอัตโนมัติ`,
       showCancelButton: true,
@@ -309,11 +317,15 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                   /* pr เผื่อพื้นที่ให้ปุ่ม "ยกเลิกการเติมยา" ที่ลอยอยู่มุมขวาบน ไม่ให้ทับข้อความ */
                   <div className="flex flex-wrap items-center gap-1.5 pr-32 text-sm">
                     <ArrowRightLeft className="h-4 w-4 text-[#2f8fdc]" />
-                    <span className="font-bold text-slate-800">{r.note || (isReplenishIn ? "รับเติมยา" : "เติมยาหน่วยงาน")}</span>
+                    <span className="font-bold text-slate-800">
+                      {r.isTransfer
+                        ? `${r.transfer_source || "AVDC"} → ${r.transfer_dest || "-"}`
+                        : r.note || (isReplenishIn ? "รับเติมยา" : "เติมยาหน่วยงาน")}
+                    </span>
                     <span className="rounded-full bg-[#2f8fdc] px-2 py-0.5 text-[11px] font-bold text-white">
                       เติมยาหน่วยงาน
                     </span>
-                    {r.department_name && (
+                    {!r.isTransfer && r.department_name && (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
                         🏥 {r.department_name}
                       </span>
@@ -342,7 +354,52 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                   </div>
                 )}
 
-                {r.isBatch ? (
+                {r.isTransfer ? (
+                  /* การ์ดเติมยาที่รวมคู่ ตัดออก/รับเข้า ทุก Lot ของการเติมครั้งเดียวกันไว้ด้วยกัน */
+                  <div className="space-y-1.5">
+                    <div className="text-sm font-extrabold text-[#1d68a4] flex flex-wrap items-center gap-1">
+                      🔗 {r.drug_name}
+                      {r.strength && (
+                        <span className="text-sm font-bold text-[#4a9bd1]">({r.strength})</span>
+                      )}
+                      {r.drug_form && (
+                        <span className="rounded-full bg-[#eaf4fb] px-2 py-0.5 text-[11px] font-semibold text-[#1d68a4]">
+                          {r.drug_form}
+                        </span>
+                      )}
+                    </div>
+                    {r.transfer_lots.map((l) => (
+                      <div
+                        key={l.id}
+                        className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600"
+                      >
+                        <span>
+                          Lot: <span className="font-semibold text-slate-700">{l.lot || "-"}</span>
+                        </span>
+                        <span>
+                          เติม: <span className="font-bold text-[#2f8fdc]">{l.qty}</span>{" "}
+                          <span className="text-slate-500">{displayUnit(r)}</span>
+                        </span>
+                        <span className="ml-auto text-[12px] font-bold bg-red-50 text-red-600 px-2 py-0.5 rounded border border-red-100">
+                          Exp: {formatExpDate(l.exp_date)}
+                        </span>
+                      </div>
+                    ))}
+                    {r.transfer_lots.length > 1 && (
+                      <div className="text-[12px] font-bold text-slate-600">
+                        รวมเติมทั้งหมด <span className="text-[#2f8fdc]">{r.transfer_total}</span> {displayUnit(r)}
+                      </div>
+                    )}
+                    {/* ยอดคงเหลือที่ต้นทางหลังเติม (มีเมื่อแถวฝั่งต้นทางอยู่ในประวัติ) */}
+                    {r.reason === "replenish_out" && (
+                      <LotStockSummary
+                        r={r}
+                        always
+                        label={`คงเหลือที่ ${r.transfer_source || "ต้นทาง"}`}
+                      />
+                    )}
+                  </div>
+                ) : r.isBatch ? (
                   /* การ์ดที่รวมหลายยา (จ่ายพร้อมกันจากตะกร้า) — แสดงเป็นรายการยาแต่ละตัวแทนแถวเดียว */
                   <div className="space-y-1.5">
                     {r.items.map((item, itemIdx) => (

@@ -206,8 +206,44 @@ export function useDispenseHistory(searchTerm) {
     // แถวที่ไม่มี batch_group_id (จ่ายทีละ 1 ยา หรือรายการเก่าก่อนมีฟีเจอร์นี้) แสดงแบบเดิมตามปกติ ไม่ถูกรวม
     const groupedRows = [];
     const seenBatchIds = new Set();
+    const seenTransferIds = new Set();
 
     dispenseRows.forEach((r) => {
+      // การเติมยาหน่วยงาน 1 ครั้ง = แถว replenish_out (ต้นทาง) + replenish_in (ปลายทาง) ต่อ 1 Lot
+      // ใช้ transfer_group_id รวมทุกแถวของการเติมครั้งนั้นให้เป็นการ์ดเดียว (รายการเก่าที่ไม่มี id นี้ยังแสดงแยกตามเดิม)
+      const isReplenishRow = r.reason === "replenish_out" || r.reason === "replenish_in";
+      if (isReplenishRow && r.transfer_group_id) {
+        if (seenTransferIds.has(r.transfer_group_id)) return;
+        seenTransferIds.add(r.transfer_group_id);
+
+        const members = dispenseRows.filter(
+          (x) =>
+            x.transfer_group_id === r.transfer_group_id &&
+            (x.reason === "replenish_out" || x.reason === "replenish_in")
+        );
+        const outs = members.filter((x) => x.reason === "replenish_out");
+        const ins = members.filter((x) => x.reason === "replenish_in");
+        // ใช้ฝั่งต้นทางเป็นหลัก (ได้ยอดคงเหลือที่ AVDC) ถ้าแถวต้นทางหลุดจาก limit 50 ค่อยใช้ฝั่งปลายทางแทน
+        const base = outs.length > 0 ? outs : ins;
+        const lead = base[0];
+        const transferLots = base.map((x) => ({
+          id: x.id,
+          lot: x.lot,
+          qty: Math.abs(x.change_qty),
+          exp_date: x.exp_date,
+        }));
+        groupedRows.push({
+          ...lead,
+          isTransfer: true,
+          transfer_source: outs[0]?.department_name || null,
+          transfer_dest:
+            ins[0]?.department_name || (outs[0]?.note || "").replace(/^เติมให้\s*/, "") || null,
+          transfer_lots: transferLots,
+          transfer_total: transferLots.reduce((sum, l) => sum + l.qty, 0),
+        });
+        return;
+      }
+
       if (r.reason !== "dispense" || !r.batch_group_id) {
         groupedRows.push(r);
         return;
