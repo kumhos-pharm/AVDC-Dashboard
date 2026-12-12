@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from "react";
 import DispenseForm from "./DispenseForm";
 import DispenseHistory from "./DispenseHistory";
-import { RefreshCw, Calendar, Pill, Database, LogOut, UserCircle2 } from "lucide-react";
+import { RefreshCw, Calendar, Pill, LogOut, UserCircle2 } from "lucide-react";
 import Swal from "sweetalert2";
 import avdcLogo from "./assets/avdc-logo.png";
 import { useAuth } from "./AuthContext";
+import { useDispenseTheme, ThemeToggle } from "./DispenseTheme";
+import "./dispense-theme.css";
 
 
 export default function DispensePage() {
@@ -12,6 +14,9 @@ export default function DispensePage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [currentDateTime, setCurrentDateTime] = useState("");
+
+  // โหมดสว่าง / มืด / อัตโนมัติ (UI เท่านั้น ไม่เกี่ยวกับฐานข้อมูล)
+  const { mode: themeMode, setMode: setThemeMode } = useDispenseTheme();
 
   // แถวจากประวัติที่กำลังถูกแก้ไขอยู่ (null = ไม่ได้แก้ไข, ฟอร์มอยู่ในโหมดจ่ายยาใหม่ตามปกติ)
   const [editingRow, setEditingRow] = useState(null);
@@ -52,12 +57,12 @@ export default function DispensePage() {
       "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
       "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
     ];
-    
+
     const dayName = days[now.getDay()];
     const date = now.getDate();
     const monthName = months[now.getMonth()];
     const thaiYear = now.getFullYear() + 543;
-    
+
     const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(
       now.getMinutes()
     ).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
@@ -78,97 +83,96 @@ export default function DispensePage() {
     setTimeout(() => setIsRefreshing(false), 600);
   };
 
+  const [datePart, timePart] = currentDateTime.split(" | ");
+
   return (
-    <div className="min-h-screen w-full bg-[#eef1f6] p-4 font-['Kanit'] md:p-6 flex flex-col justify-between">
-      
-      {/* ส่วนเนื้อหาหลักด้านบน */}
-      <div className="mx-auto w-full max-w-[1600px] space-y-4 flex-grow">
-        
-        {/* ================= ส่วน Header ดีไซน์ใหม่ใส่โลโก้ AVDC ================= */}
-        <div className="relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between rounded-2xl bg-gradient-to-br from-[#eaf4ff] via-white to-[#f1faf5] p-4 md:p-5 shadow-[0_6px_24px_-8px_rgba(15,23,42,0.12)] gap-4 border border-white">
+    <div className="av-app flex min-h-screen w-full flex-col justify-between p-3 font-['Kanit'] sm:p-4 md:p-6">
 
-          {/* แถบสีบางๆ ด้านล่าง เชื่อมโทนฟ้า (สีหลักของระบบ) กับเขียว (สีของประวัติ) ให้เป็นเอกลักษณ์เดียวกันทั้งหน้า */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-[#007bff] via-[#4a9bd1] to-[#198754]" />
+      <div className="mx-auto w-full max-w-[1600px] flex-grow space-y-4 md:space-y-5">
 
-          {/* ฝั่งซ้าย: โลโก้ใหม่ + ชื่อระบบตามสั่ง */}
-          <div className="flex items-center gap-4 pl-1">
-            {/* กล่องใส่โลโก้ AVDC */}
-            <div className="h-14 w-14 sm:h-20 sm:w-20 md:h-38 md:w-38 flex-shrink-0 bg-white p-1 rounded-xl border border-slate-100 shadow-sm">
-          
-  <img
-  src={avdcLogo}
-  alt="AVDC Logo"
-  className="h-full w-full object-contain"
-/>
+        {/* ================= Header ================= */}
+        <header className="av-card av-header relative overflow-hidden rounded-3xl p-4 md:p-5">
+          <div className="av-gradient-line pointer-events-none absolute inset-x-0 bottom-0 h-[3px]" />
 
-            </div>
-            
-            {/* ข้อความชื่อระบบ */}
-            <div className="min-w-0">
-              <h1 className="whitespace-nowrap text-[15px] xs:text-base sm:text-lg md:text-2xl font-extrabold text-[#0056b3] tracking-tight leading-tight">
-                ระบบบันทึกจ่ายยา Antidote & Vital Drug
-              </h1>
-              <p className="text-sm md:text-base font-bold text-slate-600 mt-0.5">
-                กลุ่มงานเภสัชกรรม รพ.กุมภวาปี
-              </p>
-            </div>
-          </div>
-
-          {/* ฝั่งขวา: แสดง วันที่ และ เวลาปัจจุบัน (Real-time) */}
-          <div className="flex items-center gap-3 rounded-xl bg-white/70 backdrop-blur-sm border border-white p-3 self-stretch md:self-auto justify-between md:justify-start shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-blue-50 text-[#007bff]">
-                <Calendar className="h-5 w-5" />
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+            {/* ฝั่งซ้าย: โลโก้ + ชื่อระบบ */}
+            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+              <div className="av-card h-14 w-14 flex-shrink-0 rounded-2xl p-1.5 sm:h-16 sm:w-16 md:h-20 md:w-20" style={{ background: "#ffffff" }}>
+                <img src={avdcLogo} alt="AVDC Logo" className="h-full w-full object-contain" />
               </div>
-              <div className="text-left">
-                <span className="block whitespace-nowrap text-[11px] font-bold text-slate-400 uppercase tracking-wider leading-none mb-1">
-                  วันที่และเวลาอัปเดตล่าสุด
-                </span>
-                <span className="block whitespace-nowrap text-[13px] sm:text-sm font-extrabold text-slate-700">
-                  {currentDateTime}
-                </span>
+              <div className="min-w-0">
+                <p className="av-chip-primary mb-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider">
+                  <Pill className="h-3 w-3" /> AVDC · Dispensing
+                </p>
+                <h1 className="av-brand-title text-base font-extrabold leading-tight tracking-tight sm:text-xl md:text-2xl">
+                  ระบบบันทึกจ่ายยา Antidote &amp; Vital Drug
+                </h1>
+                <p className="av-muted mt-0.5 text-sm font-semibold md:text-base">
+                  กลุ่มงานเภสัชกรรม รพ.กุมภวาปี
+                </p>
               </div>
             </div>
-            
-            <button 
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className={`p-2 rounded-lg bg-slate-100/80 text-slate-500 border border-slate-200/80 hover:bg-slate-200 hover:text-slate-700 active:scale-95 transition-all ml-2 ${
-                isRefreshing ? "animate-spin text-blue-500" : ""
-              }`}
-              title="รีเฟรชข้อมูล"
-            >
-              <RefreshCw className="h-4 w-4" />
-            </button>
-          </div>
 
-          {/* ผู้ใช้ที่ล็อกอินอยู่ + ปุ่มออกจากระบบ (เฉพาะโซนหน้าจ่ายยา ไม่กระทบ session ฝั่ง Admin) */}
-          <div className="flex items-center gap-2 rounded-xl bg-white/70 backdrop-blur-sm border border-white px-3 py-2 self-stretch md:self-auto justify-between md:justify-start shadow-sm">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="p-2 rounded-lg bg-green-50 text-[#198754] shrink-0">
-                <UserCircle2 className="h-5 w-5" />
+            {/* ฝั่งขวา: เวลา / ธีม / ผู้ใช้ */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end">
+              {/* วันที่และเวลาปัจจุบัน */}
+              <div className="av-glass flex items-center justify-between gap-3 rounded-2xl px-3 py-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="av-icon-badge-primary flex h-9 w-9 items-center justify-center rounded-xl">
+                    <Calendar className="h-[18px] w-[18px]" />
+                  </span>
+                  <div className="leading-tight">
+                    <span className="av-faint block text-[10.5px] font-bold uppercase tracking-wider">
+                      วันที่และเวลาอัปเดตล่าสุด
+                    </span>
+                    <span className="av-text block whitespace-nowrap text-[13px] font-bold">
+                      {datePart}
+                      {timePart && <span className="av-c-primary ml-1.5 tabular-nums">{timePart}</span>}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={handleRefresh}
+                  disabled={isRefreshing}
+                  className="av-btn-ghost rounded-xl p-2 active:scale-95"
+                  title="รีเฟรชข้อมูล"
+                >
+                  <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin av-c-primary" : ""}`} />
+                </button>
               </div>
-              <span className="text-sm font-bold text-slate-700 truncate max-w-[140px]">
-                {profile?.full_name || "เจ้าหน้าที่จ่ายยา"}
-              </span>
+
+              {/* ปรับโหมดสว่าง / มืด */}
+              <div className="av-glass flex items-center justify-between gap-2 rounded-2xl px-2 py-1.5 sm:justify-start">
+                <span className="av-faint pl-1 text-[11px] font-bold sm:hidden">ธีม</span>
+                <ThemeToggle mode={themeMode} onChange={setThemeMode} />
+              </div>
+
+              {/* ผู้ใช้ที่ล็อกอินอยู่ + ปุ่มออกจากระบบ */}
+              <div className="av-glass flex items-center justify-between gap-2 rounded-2xl px-2 py-1.5">
+                <div className="flex min-w-0 items-center gap-2 pl-1">
+                  <span className="av-icon-badge-green flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
+                    <UserCircle2 className="h-[18px] w-[18px]" />
+                  </span>
+                  <span className="av-text max-w-[160px] truncate text-sm font-bold">
+                    {profile?.full_name || "เจ้าหน้าที่จ่ายยา"}
+                  </span>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="av-btn-danger-soft flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-bold active:scale-95"
+                  title="ออกจากระบบ"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden sm:inline">ออกจากระบบ</span>
+                </button>
+              </div>
             </div>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-sm font-bold text-red-600 border border-red-100 hover:bg-red-100 active:scale-95 transition-all shrink-0"
-              title="ออกจากระบบ"
-            >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">ออกจากระบบ</span>
-            </button>
           </div>
+        </header>
 
-        </div>
-
-
-        {/* ================= ส่วนฟอร์มและประวัติ (Workspace) ================= */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-stretch">
-          {/* ฟอร์มจ่ายยา + ปุ่มคืนยา */}
-          <div className="lg:col-span-5 xl:col-span-5 h-full">
+        {/* ================= ฟอร์ม + ประวัติ ================= */}
+        <div className="grid grid-cols-1 items-stretch gap-4 md:gap-5 lg:grid-cols-12">
+          <div className="h-full lg:col-span-5">
             <DispenseForm
               editingRow={editingRow}
               onCancelEdit={() => setEditingRow(null)}
@@ -177,11 +181,9 @@ export default function DispensePage() {
                 setRefreshKey((k) => k + 1);
               }}
             />
-
           </div>
 
-          {/* ประวัติการจ่ายยา */}
-          <div className="lg:col-span-7 xl:col-span-7 h-full">
+          <div className="h-full lg:col-span-7">
             <DispenseHistory
               refreshKey={refreshKey}
               editingId={editingRow?.id}
@@ -192,33 +194,21 @@ export default function DispensePage() {
 
       </div>
 
-      {/* ================= ส่วน Footer ดีไซน์ใหม่ สมดุลและเรียบหรูอยู่ตรงกลาง ================= */}
-      <footer className="relative w-full mt-12 py-6">
-        {/* แถบสีบางๆ ด้านบน footer แบบเดียวกับที่ขอบล่างของหัว ให้เข้าธีมเดียวกันทั้งหน้า */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#007bff] via-[#4a9bd1] to-[#198754]" />
-        <div className="mx-auto max-w-[1600px] px-4 flex flex-col items-center justify-center gap-3 text-center">
-          
-          {/* บรรทัดบน: กลุ่มงานและระบบ */}
+      {/* ================= Footer ================= */}
+      <footer className="relative mt-10 w-full py-6">
+        <div className="av-gradient-line pointer-events-none absolute inset-x-1/4 top-0 h-[2px] rounded-full opacity-70" />
+        <div className="mx-auto flex max-w-[1600px] flex-col items-center justify-center gap-2 px-4 text-center">
           <div className="flex items-center gap-2">
-            <div className="p-1 rounded-md bg-white shadow-xs border border-slate-200 text-blue-600">
+            <span className="av-icon-badge-primary rounded-lg p-1.5">
               <Pill className="h-4 w-4" />
-            </div>
-            <span className="font-bold text-slate-700 text-sm">
-              กลุ่มงานเภสัชกรรม รพ.กุมภวาปี
             </span>
-            
+            <span className="av-text text-sm font-bold">กลุ่มงานเภสัชกรรม รพ.กุมภวาปี</span>
           </div>
-
-          {/* บรรทัดล่าง: เครดิตผู้พัฒนา และสถานะฐานข้อมูล */}
-          <div className="flex items-center justify-center gap-3 text-sm text-slate-400 flex-wrap">
-            <span className="text-slate-500 font-semibold">© 2026 ระบบบันทึกจ่ายยา Antidote</span>
-            <span className="h-3.5 w-px bg-slate-300">|</span>
-            <span className="text-slate-500 font-semibold">พัฒนาโดย สายัญ ธุนันทา</span>
-            <span className="h-3.5 w-px bg-slate-300"></span>
-            
-            
+          <div className="av-muted flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
+            <span className="font-semibold">© 2026 ระบบบันทึกจ่ายยา Antidote</span>
+            <span className="av-faint">•</span>
+            <span className="font-semibold">พัฒนาโดย สายัญ ธุนันทา</span>
           </div>
-
         </div>
       </footer>
     </div>

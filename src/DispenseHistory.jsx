@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { History, Search, Pencil, Trash2, User, ChevronLeft, ChevronRight, ArrowRightLeft, RotateCcw } from "lucide-react";
+import { History, Search, Pencil, Trash2, User, ChevronLeft, ChevronRight, ArrowRightLeft, RotateCcw, Clock, Pill } from "lucide-react";
 import Swal from "sweetalert2";
 import "sweetalert2/dist/sweetalert2.min.css";
 import { useDispenseHistory, deleteDispense, deleteDispenseBatch, cancelReplenish } from "./useDispense";
@@ -73,16 +73,16 @@ function LotStockSummary({ r, label, always }) {
     ? `${label}${lots.length > 1 ? ` (${lots.length} Lot)` : ""} รวม`
     : `คงเหลือทุก Lot (${lots.length} Lot) รวม`;
   return (
-    <div className="mt-1 rounded-md border border-emerald-100 bg-emerald-50/50 px-2 py-1 text-[12px] text-slate-600">
-      <div className="font-bold text-emerald-700">
+    <div className="av-soft-green av-text-2 mt-1.5 rounded-lg px-2.5 py-1.5 text-[12px]">
+      <div className="av-c-success font-bold">
         {head} {r.total_remaining} {unit}
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-0.5">
         {lots.map((l) => (
           <span key={l.id}>
-            Lot: <span className="font-semibold text-slate-700">{l.lot || "-"}</span>{" "}
-            <span className="font-bold text-emerald-600">{l.quantity}</span> {unit}{" "}
-            <span className="text-slate-400">(Exp {formatExpDate(l.exp_date)})</span>
+            Lot: <span className="av-text font-semibold">{l.lot || "-"}</span>{" "}
+            <span className="av-c-success font-bold">{l.quantity}</span> {unit}{" "}
+            <span className="av-faint">(Exp {formatExpDate(l.exp_date)})</span>
           </span>
         ))}
       </div>
@@ -255,32 +255,53 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
   }
 
   return (
-    <div className="rounded-2xl border-2 border-[#198754]/40 bg-white p-4 sm:p-5 shadow-[0_2px_16px_-4px_rgba(15,23,42,0.08)] font-['Kanit'] relative h-full flex flex-col">
+    <div className="av-card av-card-accent av-card-accent-green relative flex h-full flex-col rounded-3xl p-4 pt-5 font-['Kanit'] sm:p-5 sm:pt-6">
       {/* ส่วนหัวข้อประวัติ */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-[#198754]">
-          <History className="h-5 w-5" /> ประวัติบันทึกล่าสุด
-        </h2>
-        <span className="rounded bg-[#198754] px-2.5 py-0.5 text-sm text-white font-medium">
+        <div className="flex items-center gap-3">
+          <span className="av-icon-badge-green flex h-11 w-11 items-center justify-center rounded-2xl">
+            <History className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="av-title text-lg font-bold leading-tight sm:text-xl">ประวัติบันทึกล่าสุด</h2>
+            <p className="av-muted text-xs sm:text-[13px]">
+              {loading ? "กำลังโหลด..." : `ทั้งหมด ${rows.length} รายการ`}
+            </p>
+          </div>
+        </div>
+        <span className="av-chip-green rounded-full px-2.5 py-1 text-xs font-bold">
           เรียงล่าสุด
         </span>
       </div>
 
       {/* ช่องค้นหา */}
       <div className="relative mb-4">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="av-faint pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="ค้นหาด้วย HN, ชื่อผู้ป่วย หรือ ชื่อยา..."
-          className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#007bff] focus:outline-none focus:ring-2 focus:ring-[#007bff]"
+          className="av-input h-11 w-full rounded-xl pl-9 pr-3 text-sm"
         />
       </div>
 
       {/* รายการประวัติ (Card list) */}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-        {loading && <p className="py-6 text-center text-sm text-slate-400">กำลังโหลด...</p>}
-        {!loading && rows.length === 0 && <p className="py-6 text-center text-sm text-slate-400">ยังไม่มีประวัติการจ่ายยา</p>}
+        {loading && (
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="av-soft-surface h-24 animate-pulse rounded-2xl" />
+            ))}
+          </div>
+        )}
+        {!loading && rows.length === 0 && (
+          <div className="av-muted flex flex-col items-center justify-center gap-2 py-12 text-center text-sm">
+            <span className="av-soft-surface flex h-12 w-12 items-center justify-center rounded-2xl">
+              <History className="av-faint h-6 w-6" />
+            </span>
+            ยังไม่มีประวัติการจ่ายยา
+          </div>
+        )}
 
         {pagedRows.map((r) => {
           const { date, time } = formatThaiDate(r.created_at);
@@ -289,65 +310,60 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
           return (
             <div
               key={r.id}
-              className={`relative flex flex-col gap-3 rounded-xl border p-4 shadow-sm transition-all sm:flex-row sm:gap-4 ${
-                editingId === r.id
-                  ? "border-amber-400 bg-amber-50/50 ring-1 ring-amber-300"
-                  : isReplenish
-                  ? "border-blue-200 bg-blue-50/30 hover:border-blue-300 hover:shadow-md hover:-translate-y-0.5"
-                  : "border-slate-200 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5"
+              className={`av-history-card relative flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:gap-4 ${
+                editingId === r.id ? "is-editing" : isReplenish ? "is-replenish" : ""
               }`}
             >
-              
-              {/* ด้านซ้าย: วันที่และเวลาที่บันทึก (แถวแนวนอนบนมือถือ, คอลัมน์ซ้ายบนจอกว้าง) */}
-              <div className={`flex flex-row items-center justify-start gap-2 border-b pb-2 text-left sm:flex-col sm:justify-start sm:border-b-0 sm:border-r sm:pb-0 sm:pr-4 sm:min-w-[90px] sm:text-center ${isReplenish ? "border-blue-100" : "border-slate-200"}`}>
-                <span className={`flex items-center gap-1.5 text-sm font-bold ${isReplenish ? "text-[#2f8fdc]" : "text-[#198754]"}`}>
-                  <span className={`h-2 w-2 rounded-full ${isReplenish ? "bg-[#2f8fdc]" : "bg-[#198754]"}`} />
+
+              {/* ด้านซ้าย: วันที่และเวลาที่บันทึก */}
+              <div className="av-divider flex flex-row items-center justify-start gap-2 border-b pb-2 text-left sm:min-w-[92px] sm:flex-col sm:justify-start sm:border-b-0 sm:border-r sm:pb-0 sm:pr-4 sm:text-center">
+                <span className={`flex items-center gap-1.5 text-sm font-bold ${isReplenish ? "av-c-primary" : "av-c-success"}`}>
+                  <span className={`h-2 w-2 rounded-full ${isReplenish ? "av-dot-primary" : "av-dot-green"}`} />
                   {date.split(' ')[0]} {date.split(' ')[1]} {date.split(' ')[2]}
                 </span>
-                <span className="text-[12px] text-slate-500 flex items-center gap-1 justify-center sm:mt-1">
-                  🕒 {time}
+                <span className="av-muted flex items-center justify-center gap-1 text-[12px] sm:mt-1">
+                  <Clock className="h-3 w-3" /> {time}
                 </span>
               </div>
 
               {/* ด้านขวา: ข้อมูลการจ่ายยา / เติมยาหน่วยงาน */}
-              <div className="flex-1 min-w-0 space-y-1.5">
+              <div className="min-w-0 flex-1 space-y-1.5">
 
                 {isReplenish ? (
-                  /* แถวที่ 1 (โหมดเติมยาหน่วยงาน): แสดงทิศทางการเติม แทนข้อมูลผู้ป่วย */
-                  /* pr เผื่อพื้นที่ให้ปุ่ม "ยกเลิกการเติมยา" ที่ลอยอยู่มุมขวาบน ไม่ให้ทับข้อความ */
+                  /* แถวที่ 1 (โหมดเติมยาหน่วยงาน) — pr เผื่อพื้นที่ปุ่มมุมขวาบน */
                   <div className="flex flex-wrap items-center gap-1.5 pr-32 text-sm">
-                    <ArrowRightLeft className="h-4 w-4 text-[#2f8fdc]" />
-                    <span className="font-bold text-slate-800">
+                    <ArrowRightLeft className="av-c-primary h-4 w-4" />
+                    <span className="av-text font-bold">
                       {r.isTransfer
                         ? `${r.transfer_source || "AVDC"} → ${r.transfer_dest || "-"}`
                         : r.note || (isReplenishIn ? "รับเติมยา" : "เติมยาหน่วยงาน")}
                     </span>
-                    <span className="rounded-full bg-[#2f8fdc] px-2 py-0.5 text-[11px] font-bold text-white">
+                    <span className="av-chip-solid-primary rounded-full px-2 py-0.5 text-[11px] font-bold">
                       เติมยาหน่วยงาน
                     </span>
                     {!r.isTransfer && r.department_name && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                      <span className="av-chip-slate rounded-full px-2 py-0.5 text-[11px] font-semibold">
                         🏥 {r.department_name}
                       </span>
                     )}
                   </div>
                 ) : (
-                  /* แถวที่ 1: ชื่อผู้ป่วย, HN และห้อง/หน่วยงานที่จ่าย */
+                  /* แถวที่ 1: ชื่อผู้ป่วย, HN และหน่วยงานที่จ่าย */
                   <div className="flex flex-wrap items-center gap-1.5 pr-16 text-sm">
-                    <User className="h-4 w-4 text-slate-500" />
-                    <span className="font-bold text-slate-800">
+                    <User className="av-muted h-4 w-4" />
+                    <span className="av-text font-bold">
                       {r.patient_prefix}{r.patient_name || "-"}
                     </span>
-                    <span className="rounded-full bg-slate-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                    <span className="av-chip-solid-slate rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums">
                       HN: {r.patient_hn || "-"}
                     </span>
                     {r.department_name && (
-                      <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[11px] font-semibold text-[#0056b3]">
+                      <span className="av-chip-primary rounded-full px-2 py-0.5 text-[11px] font-semibold">
                         🏥 {r.department_name}
                       </span>
                     )}
                     {r.isBatch && (
-                      <span className="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+                      <span className="av-chip-amber rounded-full px-2 py-0.5 text-[11px] font-bold">
                         💊 {r.items.length} รายการยา
                       </span>
                     )}
@@ -355,15 +371,15 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                 )}
 
                 {r.isTransfer ? (
-                  /* การ์ดเติมยาที่รวมคู่ ตัดออก/รับเข้า ทุก Lot ของการเติมครั้งเดียวกันไว้ด้วยกัน */
+                  /* การ์ดเติมยาที่รวมคู่ ตัดออก/รับเข้า ทุก Lot ของการเติมครั้งเดียวกัน */
                   <div className="space-y-1.5">
-                    <div className="text-sm font-extrabold text-[#1d68a4] flex flex-wrap items-center gap-1">
-                      🔗 {r.drug_name}
+                    <div className="av-c-drug flex flex-wrap items-center gap-1 text-sm font-extrabold">
+                      <Pill className="h-3.5 w-3.5" /> {r.drug_name}
                       {r.strength && (
-                        <span className="text-sm font-bold text-[#4a9bd1]">({r.strength})</span>
+                        <span className="av-c-drug-2 text-sm font-bold">({r.strength})</span>
                       )}
                       {r.drug_form && (
-                        <span className="rounded-full bg-[#eaf4fb] px-2 py-0.5 text-[11px] font-semibold text-[#1d68a4]">
+                        <span className="av-chip-primary rounded-full px-2 py-0.5 text-[11px] font-semibold">
                           {r.drug_form}
                         </span>
                       )}
@@ -371,26 +387,26 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                     {r.transfer_lots.map((l) => (
                       <div
                         key={l.id}
-                        className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600"
+                        className="av-text-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
                       >
                         <span>
-                          Lot: <span className="font-semibold text-slate-700">{l.lot || "-"}</span>
+                          Lot: <span className="av-text font-semibold">{l.lot || "-"}</span>
                         </span>
                         <span>
-                          เติม: <span className="font-bold text-[#2f8fdc]">{l.qty}</span>{" "}
-                          <span className="text-slate-500">{displayUnit(r)}</span>
+                          เติม: <span className="av-c-primary font-bold">{l.qty}</span>{" "}
+                          <span className="av-muted">{displayUnit(r)}</span>
                         </span>
-                        <span className="ml-auto text-[12px] font-bold bg-red-50 text-red-600 px-2 py-0.5 rounded border border-red-100">
+                        <span className="av-chip-red ml-auto rounded-md px-2 py-0.5 text-[12px] font-bold">
                           Exp: {formatExpDate(l.exp_date)}
                         </span>
                       </div>
                     ))}
                     {r.transfer_lots.length > 1 && (
-                      <div className="text-[12px] font-bold text-slate-600">
-                        รวมเติมทั้งหมด <span className="text-[#2f8fdc]">{r.transfer_total}</span> {displayUnit(r)}
+                      <div className="av-text-2 text-[12px] font-bold">
+                        รวมเติมทั้งหมด <span className="av-c-primary">{r.transfer_total}</span> {displayUnit(r)}
                       </div>
                     )}
-                    {/* ยอดคงเหลือที่ต้นทางหลังเติม (มีเมื่อแถวฝั่งต้นทางอยู่ในประวัติ) */}
+                    {/* ยอดคงเหลือที่ต้นทางหลังเติม */}
                     {r.reason === "replenish_out" && (
                       <LotStockSummary
                         r={r}
@@ -400,42 +416,42 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                     )}
                   </div>
                 ) : r.isBatch ? (
-                  /* การ์ดที่รวมหลายยา (จ่ายพร้อมกันจากตะกร้า) — แสดงเป็นรายการยาแต่ละตัวแทนแถวเดียว */
+                  /* การ์ดที่รวมหลายยา (จ่ายพร้อมกันจากตะกร้า) */
                   <div className="space-y-1.5">
                     {r.items.map((item, itemIdx) => (
                       <div
                         key={item.id}
-                        className="rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1.5"
+                        className="av-soft-surface rounded-xl px-2.5 py-2"
                       >
-                        <div className="text-sm font-extrabold text-[#1d68a4] flex flex-wrap items-center gap-1">
-                          🔗 {item.drug_name}
+                        <div className="av-c-drug flex flex-wrap items-center gap-1 text-sm font-extrabold">
+                          <Pill className="h-3.5 w-3.5" /> {item.drug_name}
                           {item.strength && (
-                            <span className="text-sm font-bold text-[#4a9bd1]">({item.strength})</span>
+                            <span className="av-c-drug-2 text-sm font-bold">({item.strength})</span>
                           )}
                           {item.drug_form && (
-                            <span className="rounded-full bg-[#eaf4fb] px-2 py-0.5 text-[11px] font-semibold text-[#1d68a4]">
+                            <span className="av-chip-primary rounded-full px-2 py-0.5 text-[11px] font-semibold">
                               {item.drug_form}
                             </span>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-slate-600 mt-0.5">
-                          <span>Lot: <span className="font-semibold text-slate-700">{item.lot || "-"}</span></span>
+                        <div className="av-text-2 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
+                          <span>Lot: <span className="av-text font-semibold">{item.lot || "-"}</span></span>
                           <span>
-                            จ่าย: <span className="font-bold text-red-600">{Math.abs(item.change_qty)}</span>{" "}
-                            <span className="text-slate-500">{displayUnit(item)}</span>
+                            จ่าย: <span className="av-c-danger font-bold">{Math.abs(item.change_qty)}</span>{" "}
+                            <span className="av-muted">{displayUnit(item)}</span>
                           </span>
                           <span>
                             คงเหลือ:{" "}
-                            <span className="font-bold text-emerald-600">
+                            <span className="av-c-success font-bold">
                               {remainingQty(item) !== null ? remainingQty(item) : "-"}
                             </span>{" "}
-                            <span className="text-slate-500">{displayUnit(item)}</span>
+                            <span className="av-muted">{displayUnit(item)}</span>
                           </span>
-                          <span className="ml-auto text-[11px] font-bold bg-red-50 text-red-600 px-1.5 py-0.5 rounded border border-red-100">
+                          <span className="av-chip-red ml-auto rounded-md px-1.5 py-0.5 text-[11px] font-bold">
                             Exp: {formatExpDate(item.exp_date)}
                           </span>
                         </div>
-                        {/* ยาตัวเดียวกันที่ถูกแบ่งจ่ายหลาย Lot จะมีหลายแถว — โชว์สรุปทุก Lot แค่แถวแรก */}
+                        {/* ยาตัวเดียวกันที่ถูกแบ่งจ่ายหลาย Lot — โชว์สรุปทุก Lot แค่แถวแรก */}
                         {r.items.findIndex((x) => x.drug_id === item.drug_id) === itemIdx && (
                           <LotStockSummary r={item} />
                         )}
@@ -444,41 +460,41 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                   </div>
                 ) : (
                   <>
-                {/* แถวที่ 2: ชื่อยา + ความแรงของยา + รูปแบบยา (เด่นสุดเป็นสีน้ำเงินตามภาพ) */}
-                <div className="text-sm font-extrabold text-[#1d68a4] flex flex-wrap items-center gap-1">
-                  🔗 {r.drug_name}
+                {/* แถวที่ 2: ชื่อยา + ความแรง + รูปแบบยา */}
+                <div className="av-c-drug flex flex-wrap items-center gap-1 text-sm font-extrabold">
+                  <Pill className="h-3.5 w-3.5" /> {r.drug_name}
                   {r.strength && (
-                    <span className="text-sm font-bold text-[#4a9bd1]">({r.strength})</span>
+                    <span className="av-c-drug-2 text-sm font-bold">({r.strength})</span>
                   )}
                   {r.drug_form && (
-                    <span className="rounded-full bg-[#eaf4fb] px-2 py-0.5 text-[11px] font-semibold text-[#1d68a4]">
+                    <span className="av-chip-primary rounded-full px-2 py-0.5 text-[11px] font-semibold">
                       {r.drug_form}
                     </span>
                   )}
                 </div>
 
-                {/* แถวที่ 3: รายละเอียด Lot, จำนวน และ วันหมดอายุ */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+                {/* แถวที่ 3: Lot, จำนวน และ วันหมดอายุ */}
+                <div className="av-text-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                   <span>
-                    Lot: <span className="font-semibold text-slate-700">{r.lot || "-"}</span>
+                    Lot: <span className="av-text font-semibold">{r.lot || "-"}</span>
                   </span>
                   <span>
                     {isReplenish ? (isReplenishIn ? "รับเข้า" : "จ่ายออก") : "จ่าย"}:{" "}
-                    <span className={`font-bold ${isReplenishIn ? "text-emerald-600" : "text-red-600"}`}>
+                    <span className={`font-bold ${isReplenishIn ? "av-c-success" : "av-c-danger"}`}>
                       {isReplenishIn ? "+" : ""}{Math.abs(r.change_qty)}
                     </span>{" "}
-                    <span className="text-slate-500">{displayUnit(r)}</span>
+                    <span className="av-muted">{displayUnit(r)}</span>
                   </span>
                   {!isReplenish && (
                     <span>
                       คงเหลือ:{" "}
-                      <span className="font-bold text-emerald-600">
+                      <span className="av-c-success font-bold">
                         {remainingQty(r) !== null ? remainingQty(r) : "-"}
                       </span>{" "}
-                      <span className="text-slate-500">{displayUnit(r)}</span>
+                      <span className="av-muted">{displayUnit(r)}</span>
                     </span>
                   )}
-                  <span className="ml-auto text-[12px] font-bold bg-red-50 text-red-600 px-2 py-0.5 rounded border border-red-100">
+                  <span className="av-chip-red ml-auto rounded-md px-2 py-0.5 text-[12px] font-bold">
                     Exp: {formatExpDate(r.exp_date)}
                   </span>
                 </div>
@@ -487,22 +503,22 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                 )}
 
                 {/* แถวที่ 4: ผู้บันทึก/ผู้จ่าย */}
-                <div className="pt-1 border-t border-dashed border-slate-100 text-[12px] text-slate-500 flex items-center gap-1.5">
-                  <span className="opacity-75">👤 {isReplenish ? "ผู้บันทึก:" : "ผู้จ่าย:"}</span>
-                  <span className="font-medium text-slate-700">{r.staff_name || "ไม่ระบุ"}</span>
+                <div className="av-divider-dashed av-muted flex items-center gap-1.5 pt-1.5 text-[12px]">
+                  <User className="h-3 w-3" />
+                  <span>{isReplenish ? "ผู้บันทึก:" : "ผู้จ่าย:"}</span>
+                  <span className="av-text-2 font-medium">{r.staff_name || "ไม่ระบุ"}</span>
                 </div>
               </div>
 
               {/* ปุ่ม Action ที่มุมขวาบน */}
               {!isReplenish ? (
                 <div className="absolute right-3 top-3 flex items-center gap-1.5">
-                  {/* การ์ดที่รวมหลายยา (isBatch) แก้ไขทีละยาผ่านฟอร์มเดียวไม่ได้ ซ่อนปุ่มแก้ไขไว้ก่อน
-                      ต้องการแก้ไขให้ลบทั้งกลุ่มแล้วจ่ายใหม่แทน */}
+                  {/* การ์ดที่รวมหลายยา (isBatch) แก้ไขทีละยาไม่ได้ ซ่อนปุ่มแก้ไขไว้ */}
                   {!r.isBatch && (
                     <button
                       type="button"
                       onClick={() => onEditRequest && onEditRequest(r)}
-                      className="rounded border border-amber-300 p-1 text-amber-500 hover:bg-amber-50"
+                      className="av-icon-btn av-icon-btn-warning rounded-lg p-1.5"
                       title="แก้ไข (ไปแสดงในฟอร์มด้านข้าง)"
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -511,21 +527,20 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                   <button
                     type="button"
                     onClick={() => (r.isBatch ? handleDeleteBatch(r) : handleDelete(r))}
-                    className="rounded border border-red-300 p-1 text-red-500 hover:bg-red-50"
+                    className="av-icon-btn av-icon-btn-danger rounded-lg p-1.5"
                     title={r.isBatch ? `ลบทั้ง ${r.items.length} รายการ` : "ลบ"}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ) : (
-                // การเติมยา 1 ครั้ง = 2 แถว (ตัดออกจาก AVDC + รับเข้าปลายทาง) จับคู่กันด้วย transfer_group_id
-                // กดปุ่มนี้ครั้งเดียวจะลบทั้งคู่พร้อมกัน ไม่ต้องเดาจับคู่จากยา/ล็อต/เวลา
+                // การเติมยา 1 ครั้ง = 2 แถว จับคู่กันด้วย transfer_group_id — กดครั้งเดียวลบทั้งคู่
                 <div className="absolute right-3 top-3 flex items-center gap-1.5">
                   {r.transfer_group_id ? (
                     <button
                       type="button"
                       onClick={() => handleCancelReplenish(r)}
-                      className="flex items-center gap-1 rounded border border-red-300 px-1.5 py-1 text-[11px] font-semibold text-red-500 hover:bg-red-50"
+                      className="av-icon-btn av-icon-btn-danger flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold"
                       title="ยกเลิกการเติมยา (ลบทั้ง 2 ฝั่งพร้อมกัน คืนสต็อกทั้งต้นทาง-ปลายทาง)"
                     >
                       <RotateCcw className="h-3.5 w-3.5" /> ยกเลิกการเติมยา
@@ -534,7 +549,7 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
                     <button
                       type="button"
                       onClick={() => handleDeleteLegacyReplenish(r)}
-                      className="flex items-center gap-1 rounded border border-red-300 px-1.5 py-1 text-[11px] font-semibold text-red-500 hover:bg-red-50"
+                      className="av-icon-btn av-icon-btn-danger flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold"
                       title="รายการเก่าก่อนมีระบบยกเลิกอัตโนมัติ — ลบได้แค่ฝั่งนี้ฝั่งเดียว (ต้องไปลบอีกฝั่งเองถ้าต้องการยกเลิกให้ครบ)"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> ลบรายการนี้
@@ -550,10 +565,10 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
 
       {/* ส่วน Pagination */}
       {!loading && rows.length > 0 && (
-        <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+        <div className="av-divider av-muted mt-4 flex flex-col gap-2 border-t pt-3 text-sm sm:flex-row sm:items-center sm:justify-between">
           <span className="text-center sm:text-left">
-            แสดงหน้า <span className="font-bold text-slate-700">{currentPage}</span> จากทั้งหมด{" "}
-            <span className="font-bold text-slate-700">{totalPages}</span> หน้า
+            แสดงหน้า <span className="av-text font-bold">{currentPage}</span> จากทั้งหมด{" "}
+            <span className="av-text font-bold">{totalPages}</span> หน้า
           </span>
 
           <div className="flex items-center justify-center gap-2 sm:justify-start">
@@ -561,7 +576,7 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
               type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+              className="av-btn-ghost flex items-center gap-1 rounded-xl px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" /> ก่อนหน้า
             </button>
@@ -569,7 +584,7 @@ export default function DispenseHistory({ refreshKey, onEditRequest, editingId }
               type="button"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+              className="av-btn-ghost flex items-center gap-1 rounded-xl px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40"
             >
               ถัดไป <ChevronRight className="h-3.5 w-3.5" />
             </button>

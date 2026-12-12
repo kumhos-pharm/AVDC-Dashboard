@@ -1,0 +1,351 @@
+/* =========================================================================
+   ธีมหน้า "ระบบบันทึกจ่ายยา" (สว่าง / มืด)
+   - ใช้ CSS variables ผูกกับ <html data-avdc-theme="light|dark">
+   - ไม่พึ่ง config ของ Tailwind (ใช้ได้ทั้ง Tailwind v3 และ v4)
+   - ทำงานเฉพาะตอนเปิดหน้าจ่ายยาเท่านั้น (DispensePage จะใส่/ลบ attribute ให้เอง)
+   ========================================================================= */
+
+html[data-avdc-theme="light"] {
+  color-scheme: light;
+  --av-bg: #eef2f8;
+  --av-bg-glow-1: rgba(29, 111, 232, 0.10);
+  --av-bg-glow-2: rgba(21, 147, 90, 0.08);
+  --av-surface: #ffffff;
+  --av-surface-2: #f6f8fc;
+  --av-surface-3: #eff3f8;
+  --av-glass: rgba(255, 255, 255, 0.72);
+  --av-border: #e3e8f0;
+  --av-border-strong: #cdd7e5;
+  --av-text: #0f1b33;
+  --av-text-2: #334155;
+  --av-muted: #64748b;
+  --av-faint: #94a3b8;
+
+  --av-primary: #1d6fe8;
+  --av-primary-solid: #1d6fe8;
+  --av-primary-hover: #155bc4;
+  --av-primary-soft: #e8f1fe;
+  --av-primary-text: #0b4fb3;
+  --av-drug: #1d5fa8;
+  --av-drug-2: #4a8fd0;
+
+  --av-success: #15935a;
+  --av-success-soft: #e6f6ee;
+  --av-success-border: #bfe6d1;
+  --av-danger: #dc2626;
+  --av-danger-soft: #fdecec;
+  --av-danger-border: #f7c9c9;
+  --av-warning: #b26b00;
+  --av-warning-soft: #fff6e0;
+  --av-warning-border: #f6dd9e;
+  --av-orange: #ea6a12;
+  --av-orange-solid: #ea6a12;
+  --av-orange-hover: #cf5a0a;
+  --av-orange-soft: #fff1e6;
+
+  --av-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -14px rgba(15, 23, 42, 0.16);
+  --av-shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.05), 0 18px 36px -16px rgba(15, 23, 42, 0.22);
+  --av-ring: rgba(29, 111, 232, 0.18);
+  --av-ring-orange: rgba(234, 106, 18, 0.18);
+  --av-scroll: #cbd5e1;
+}
+
+html[data-avdc-theme="dark"] {
+  color-scheme: dark;
+  --av-bg: #070d1a;
+  --av-bg-glow-1: rgba(76, 141, 255, 0.14);
+  --av-bg-glow-2: rgba(52, 211, 153, 0.07);
+  --av-surface: #0f182b;
+  --av-surface-2: #142038;
+  --av-surface-3: #0b1324;
+  --av-glass: rgba(15, 24, 43, 0.72);
+  --av-border: #1e2b47;
+  --av-border-strong: #2c3d61;
+  --av-text: #e6edf8;
+  --av-text-2: #c3cee0;
+  --av-muted: #8a99b4;
+  --av-faint: #5f6e8b;
+
+  --av-primary: #5b97ff;
+  --av-primary-solid: #2f6fe0;
+  --av-primary-hover: #3f80f2;
+  --av-primary-soft: rgba(91, 151, 255, 0.14);
+  --av-primary-text: #9cc2ff;
+  --av-drug: #8ab6ff;
+  --av-drug-2: #6f9fe6;
+
+  --av-success: #3ddc9a;
+  --av-success-soft: rgba(61, 220, 154, 0.11);
+  --av-success-border: rgba(61, 220, 154, 0.28);
+  --av-danger: #ff7a7a;
+  --av-danger-soft: rgba(255, 122, 122, 0.12);
+  --av-danger-border: rgba(255, 122, 122, 0.30);
+  --av-warning: #fbbf24;
+  --av-warning-soft: rgba(251, 191, 36, 0.11);
+  --av-warning-border: rgba(251, 191, 36, 0.30);
+  --av-orange: #ff9a4d;
+  --av-orange-solid: #e2620c;
+  --av-orange-hover: #f07220;
+  --av-orange-soft: rgba(255, 154, 77, 0.13);
+
+  --av-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 34px -16px rgba(0, 0, 0, 0.7);
+  --av-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.4), 0 20px 40px -16px rgba(0, 0, 0, 0.8);
+  --av-ring: rgba(91, 151, 255, 0.30);
+  --av-ring-orange: rgba(255, 154, 77, 0.28);
+  --av-scroll: #2c3d61;
+}
+
+/* ---------- พื้นหลังหน้า ---------- */
+.av-app {
+  background-color: var(--av-bg);
+  background-image:
+    radial-gradient(900px 500px at 0% 0%, var(--av-bg-glow-1), transparent 60%),
+    radial-gradient(800px 500px at 100% 100%, var(--av-bg-glow-2), transparent 60%);
+  background-attachment: fixed;
+  color: var(--av-text);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+.av-app *,
+.av-app *::before,
+.av-app *::after {
+  transition-property: background-color, border-color, color, box-shadow;
+  transition-duration: 0.2s;
+  transition-timing-function: ease;
+}
+.av-app ::-webkit-scrollbar { width: 8px; height: 8px; }
+.av-app ::-webkit-scrollbar-thumb { background: var(--av-scroll); border-radius: 999px; }
+.av-app ::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- การ์ด ---------- */
+.av-card {
+  background: var(--av-surface);
+  border: 1px solid var(--av-border);
+  box-shadow: var(--av-shadow);
+}
+.av-card-accent { position: relative; overflow: hidden; }
+.av-card-accent::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--av-primary), #4a9bd1, var(--av-success));
+}
+.av-card-accent-green::before { background: linear-gradient(90deg, var(--av-success), #4a9bd1); }
+.av-glass {
+  background: var(--av-glass);
+  border: 1px solid var(--av-border);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.av-header {
+  background:
+    linear-gradient(120deg, var(--av-primary-soft), transparent 45%),
+    linear-gradient(300deg, var(--av-success-soft), transparent 45%),
+    var(--av-surface);
+}
+.av-gradient-line { background: linear-gradient(90deg, var(--av-primary), #4a9bd1, var(--av-success)); }
+
+/* ---------- ตัวอักษร ---------- */
+.av-title { color: var(--av-text); }
+.av-text { color: var(--av-text); }
+.av-text-2 { color: var(--av-text-2); }
+.av-muted { color: var(--av-muted); }
+.av-faint { color: var(--av-faint); }
+.av-label { color: var(--av-text-2); }
+.av-c-primary { color: var(--av-primary); }
+.av-c-primary-text { color: var(--av-primary-text); }
+.av-c-success { color: var(--av-success); }
+.av-c-danger { color: var(--av-danger); }
+.av-c-warning { color: var(--av-warning); }
+.av-c-orange { color: var(--av-orange); }
+.av-c-drug { color: var(--av-drug); }
+.av-c-drug-2 { color: var(--av-drug-2); }
+.av-brand-title {
+  background: linear-gradient(90deg, var(--av-primary-text), var(--av-primary) 55%, var(--av-success));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.av-section-title {
+  color: var(--av-faint);
+  letter-spacing: 0.06em;
+}
+.av-section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--av-border);
+}
+
+/* ---------- ช่องกรอก ---------- */
+.av-input {
+  background: var(--av-surface);
+  border: 1px solid var(--av-border-strong);
+  color: var(--av-text);
+  outline: none;
+}
+.av-input::placeholder { color: var(--av-faint); }
+.av-input:focus {
+  border-color: var(--av-primary);
+  box-shadow: 0 0 0 4px var(--av-ring);
+}
+.av-input:disabled {
+  background: var(--av-surface-3);
+  color: var(--av-faint);
+  cursor: not-allowed;
+}
+.av-input option { background: var(--av-surface); color: var(--av-text); }
+.av-input-readonly {
+  background: var(--av-surface-3);
+  border-color: var(--av-border);
+  color: var(--av-muted);
+  cursor: not-allowed;
+}
+.av-input-readonly:focus { border-color: var(--av-border); box-shadow: none; }
+.av-input-emph { border-color: color-mix(in srgb, var(--av-primary) 55%, var(--av-border-strong)); }
+.av-input-qty {
+  border: 2px solid var(--av-primary);
+  color: var(--av-primary);
+  font-weight: 700;
+}
+.av-input-error {
+  background: var(--av-danger-soft);
+  border-color: var(--av-danger-border);
+  color: var(--av-danger);
+}
+.av-input-orange:focus {
+  border-color: var(--av-orange);
+  box-shadow: 0 0 0 4px var(--av-ring-orange);
+}
+.av-hint-danger { color: var(--av-danger); }
+.av-hint-warning { color: var(--av-warning); }
+
+/* ---------- Dropdown autocomplete ---------- */
+.av-dropdown {
+  background: var(--av-surface);
+  border: 1px solid var(--av-border);
+  box-shadow: var(--av-shadow-hover);
+}
+.av-dropdown-item { color: var(--av-text-2); border-bottom: 1px solid var(--av-border); }
+.av-dropdown-item:last-child { border-bottom: 0; }
+.av-dropdown-item:hover,
+.av-dropdown-item.is-active { background: var(--av-primary-soft); }
+.av-dropdown-orange .av-dropdown-item:hover { background: var(--av-orange-soft); color: var(--av-orange); }
+
+/* ---------- แท็บโหมด ---------- */
+.av-tabs { background: var(--av-surface-3); border: 1px solid var(--av-border); }
+.av-tab { color: var(--av-muted); }
+.av-tab:hover { color: var(--av-text); }
+.av-tab.is-active {
+  background: var(--av-surface);
+  color: var(--av-primary);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+.av-tab.is-active-orange {
+  background: var(--av-surface);
+  color: var(--av-orange);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+/* ---------- ปุ่ม ---------- */
+.av-btn-primary {
+  background: linear-gradient(135deg, var(--av-primary-solid), var(--av-primary-hover));
+  color: #fff;
+  box-shadow: 0 8px 20px -10px var(--av-primary-solid);
+}
+.av-btn-primary:hover { filter: brightness(1.08); }
+.av-btn-orange {
+  background: linear-gradient(135deg, var(--av-orange-solid), var(--av-orange-hover));
+  color: #fff;
+  box-shadow: 0 8px 20px -10px var(--av-orange-solid);
+}
+.av-btn-orange:hover { filter: brightness(1.08); }
+.av-btn-dashed {
+  border: 2px dashed color-mix(in srgb, var(--av-primary) 50%, transparent);
+  color: var(--av-primary);
+}
+.av-btn-dashed:hover:not(:disabled) { background: var(--av-primary-soft); }
+.av-btn-ghost {
+  background: var(--av-surface-2);
+  border: 1px solid var(--av-border);
+  color: var(--av-text-2);
+}
+.av-btn-ghost:hover:not(:disabled) { background: var(--av-surface-3); color: var(--av-text); }
+.av-btn-outline-orange {
+  background: var(--av-orange-soft);
+  border: 1px solid color-mix(in srgb, var(--av-orange) 35%, transparent);
+  color: var(--av-orange);
+}
+.av-btn-outline-orange:hover { filter: brightness(1.05); }
+.av-btn-danger-soft {
+  background: var(--av-danger-soft);
+  border: 1px solid var(--av-danger-border);
+  color: var(--av-danger);
+}
+.av-btn-danger-soft:hover { filter: brightness(1.05); }
+.av-icon-btn { border: 1px solid var(--av-border); background: var(--av-surface); }
+.av-icon-btn-warning { color: var(--av-warning); border-color: var(--av-warning-border); }
+.av-icon-btn-warning:hover { background: var(--av-warning-soft); }
+.av-icon-btn-danger { color: var(--av-danger); border-color: var(--av-danger-border); }
+.av-icon-btn-danger:hover { background: var(--av-danger-soft); }
+
+/* ---------- ป้าย / chip ---------- */
+.av-chip-primary { background: var(--av-primary-soft); color: var(--av-primary-text); border: 1px solid color-mix(in srgb, var(--av-primary) 25%, transparent); }
+.av-chip-solid-primary { background: var(--av-primary-solid); color: #fff; }
+.av-chip-solid-slate { background: var(--av-text-2); color: var(--av-surface); }
+.av-chip-slate { background: var(--av-surface-3); color: var(--av-text-2); border: 1px solid var(--av-border); }
+.av-chip-amber { background: var(--av-warning-soft); color: var(--av-warning); border: 1px solid var(--av-warning-border); }
+.av-chip-green { background: var(--av-success-soft); color: var(--av-success); border: 1px solid var(--av-success-border); }
+.av-chip-solid-green { background: var(--av-success); color: var(--av-surface); }
+.av-chip-red { background: var(--av-danger-soft); color: var(--av-danger); border: 1px solid var(--av-danger-border); }
+
+/* ---------- กล่องพื้นอ่อน ---------- */
+.av-soft-primary { background: var(--av-primary-soft); border: 1px solid color-mix(in srgb, var(--av-primary) 25%, transparent); }
+.av-soft-amber { background: var(--av-warning-soft); border: 1px solid var(--av-warning-border); color: var(--av-warning); }
+.av-soft-green { background: var(--av-success-soft); border: 1px solid var(--av-success-border); }
+.av-soft-red { background: var(--av-danger-soft); border: 1px solid var(--av-danger-border); color: var(--av-danger); }
+.av-soft-surface { background: var(--av-surface-2); border: 1px solid var(--av-border); }
+.av-icon-badge-primary { background: var(--av-primary-soft); color: var(--av-primary); }
+.av-icon-badge-green { background: var(--av-success-soft); color: var(--av-success); }
+.av-icon-badge-orange { background: var(--av-orange-soft); color: var(--av-orange); }
+.av-icon-badge-red { background: var(--av-danger-soft); color: var(--av-danger); }
+
+/* ---------- การ์ดประวัติ ---------- */
+.av-history-card {
+  background: var(--av-surface);
+  border: 1px solid var(--av-border);
+  border-left: 4px solid var(--av-success);
+}
+.av-history-card:hover { box-shadow: var(--av-shadow-hover); transform: translateY(-1px); border-color: var(--av-border-strong); border-left-color: var(--av-success); }
+.av-history-card.is-replenish { border-left-color: var(--av-primary); background: linear-gradient(90deg, var(--av-primary-soft), var(--av-surface) 40%); }
+.av-history-card.is-replenish:hover { border-left-color: var(--av-primary); }
+.av-history-card.is-editing,
+.av-history-card.is-editing:hover {
+  border-color: var(--av-warning-border);
+  border-left-color: var(--av-warning);
+  background: var(--av-warning-soft);
+  box-shadow: 0 0 0 3px var(--av-warning-soft);
+  transform: none;
+}
+.av-divider { border-color: var(--av-border); }
+.av-divider-dashed { border-top: 1px dashed var(--av-border); }
+.av-dot-green { background: var(--av-success); box-shadow: 0 0 0 3px var(--av-success-soft); }
+.av-dot-primary { background: var(--av-primary); box-shadow: 0 0 0 3px var(--av-primary-soft); }
+
+/* ---------- ตัวสลับธีม ---------- */
+.av-theme-toggle { background: var(--av-surface-3); border: 1px solid var(--av-border); }
+.av-theme-btn { color: var(--av-muted); }
+.av-theme-btn:hover { color: var(--av-text); }
+.av-theme-btn.is-active { background: var(--av-surface); color: var(--av-primary); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15); }
+
+/* ---------- SweetAlert ในโหมดมืด (popup อยู่นอก .av-app จึงอิง html) ---------- */
+html[data-avdc-theme="dark"] .swal2-popup {
+  background: var(--av-surface);
+  color: var(--av-text);
+  border: 1px solid var(--av-border);
+}
+html[data-avdc-theme="dark"] .swal2-title,
+html[data-avdc-theme="dark"] .swal2-html-container { color: var(--av-text); }
+html[data-avdc-theme="dark"] .swal2-container.swal2-backdrop-show { background: rgba(2, 6, 16, 0.7); }
+html[data-avdc-theme="dark"] .swal2-icon.swal2-success [class^="swal2-success-circular-line"],
+html[data-avdc-theme="dark"] .swal2-icon.swal2-success .swal2-success-fix { background-color: var(--av-surface) !important; }

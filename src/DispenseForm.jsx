@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Save, Info, X, Plus, Trash2, ShoppingCart, Pencil } from "lucide-react";
+import { Save, Info, X, Plus, Trash2, ShoppingCart, Pencil, Pill, ArrowRightLeft, Undo2, Building2, User, Calendar, Clock, Search, AlertTriangle } from "lucide-react";
 import Swal from "sweetalert2";
 import { supabase } from "./supabaseClient"; // ปรับ path ตามโครงสร้างจริงของคุณ
 import { updateDispense } from "./useDispense";
@@ -126,6 +126,7 @@ export default function DispenseForm({ onSaved, editingRow, onCancelEdit }) {
 
   // หน่วยงานหลัก (ศูนย์ AVDC / Phar-OPD) คือต้นทางเดียวที่เติมยาให้หน่วยงานอื่นได้
 const sourceDepartments = departments.filter((d) => d.is_home);
+  const homeDepartment = departments.find((d) => d.is_home);
 
   // เภสัชกร/เจ้าหน้าที่ผู้จ่าย (ค้นหาแบบ autocomplete จากตาราง staff)
   const [staffList, setStaffList] = useState([]);
@@ -1291,71 +1292,78 @@ const sourceDepartments = departments.filter((d) => d.is_home);
     }
   };
 
+  // ---------- คลาสสไตล์ที่ใช้ซ้ำ (UI เท่านั้น) ----------
+  const labelCls = "av-label mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold";
+  const inputCls = "av-input h-11 w-full rounded-xl px-3 text-sm";
+  const readonlyCls = "av-input av-input-readonly h-11 w-full rounded-xl px-3 text-sm";
+  const returnInputCls = "av-input av-input-orange w-full rounded-xl px-3 py-2.5 text-sm font-semibold";
+  const modeSubtitle = isEditMode
+    ? "แก้ไขข้อมูลรายการเดิม แล้วกดบันทึกการแก้ไข"
+    : mode === "replenish"
+    ? "โอนยาจากศูนย์ AVDC ไปยังหน่วยงานปลายทาง"
+    : mode === "return"
+    ? "รับยาคืนจากหอผู้ป่วยกลับเข้าหน่วยงาน"
+    : "จ่ายยาให้ผู้ป่วยได้หลายรายการในการบันทึกครั้งเดียว";
+
   return (
-    <div className="rounded-2xl border-2 border-[#007bff]/40 bg-white p-4 sm:p-6 md:p-7 shadow-[0_2px_16px_-4px_rgba(15,23,42,0.08)] font-['Kanit'] w-full max-w-xl mx-auto relative h-full flex flex-col justify-between">
-      
-      <form onSubmit={handleSubmit} className="space-y-4 flex-grow">
-        
+    <div className="av-card av-card-accent relative flex h-full w-full flex-col justify-between rounded-3xl p-4 pt-5 font-['Kanit'] sm:p-6 sm:pt-7 md:p-7 md:pt-8">
+
+      <form onSubmit={handleSubmit} className="flex-grow space-y-4">
+
         {/* หัวข้อฟอร์ม */}
-        <div className="flex items-center gap-2 mb-4">
-          <div className="p-1 text-[#007bff]">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        <div className="flex items-center gap-3">
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${mode === "return" && !isEditMode ? "av-icon-badge-orange" : "av-icon-badge-primary"}`}>
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.3" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
             </svg>
+          </span>
+          <div className="min-w-0">
+            <h2 className="av-title text-lg font-bold leading-tight sm:text-xl">บันทึกการจ่ายยา</h2>
+            <p className="av-muted truncate text-xs sm:text-[13px]">{modeSubtitle}</p>
           </div>
-          <h2 className="text-xl font-bold text-[#0056b3]">บันทึกการจ่ายยา</h2>
         </div>
 
-        {/* แท็บสลับโหมด: จ่ายยาให้ผู้ป่วย / เติมยาหน่วยงาน (ซ่อนระหว่างแก้ไขรายการเดิม) */}
+        {/* แท็บสลับโหมด (ซ่อนระหว่างแก้ไขรายการเดิม) */}
         {!isEditMode && (
-          <div className="flex gap-1.5 rounded-xl bg-slate-100 p-1">
+          <div className="av-tabs grid grid-cols-3 gap-1 rounded-2xl p-1">
             <button
               type="button"
               onClick={() => handleModeChange("dispense")}
-              className={`flex-1 rounded-lg py-2 text-sm font-bold transition-all ${
-                mode === "dispense"
-                  ? "bg-white text-[#007bff] shadow-sm"
-                  : "text-slate-500 hover:text-slate-700"
-              }`}
+              className={`av-tab flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[12px] font-semibold sm:flex-row sm:gap-1.5 sm:text-[13px] ${mode === "dispense" ? "is-active" : ""}`}
             >
-              จ่ายยาให้ผู้ป่วย
+              <Pill className="h-4 w-4 shrink-0" />
+              <span className="leading-tight">จ่ายยาให้ผู้ป่วย</span>
             </button>
             <button
               type="button"
               onClick={() => handleModeChange("replenish")}
-              className={`flex-1 rounded-lg py-2 text-sm font-bold transition-all ${
-                mode === "replenish"
-                  ? "bg-white text-[#007bff] shadow-sm"
-                  : "text-slate-500 hover:text-slate-700"
-              }`}
+              className={`av-tab flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[12px] font-semibold sm:flex-row sm:gap-1.5 sm:text-[13px] ${mode === "replenish" ? "is-active" : ""}`}
             >
-              เติมยาหน่วยงาน
+              <ArrowRightLeft className="h-4 w-4 shrink-0" />
+              <span className="leading-tight">เติมยาหน่วยงาน</span>
             </button>
             <button
               type="button"
               onClick={() => { setMode("return"); setCart([]); }}
-              className={`flex-1 rounded-lg py-2 text-sm font-bold transition-all ${
-                mode === "return"
-                  ? "bg-white text-orange-500 shadow-sm"
-                  : "text-slate-500 hover:text-slate-700"
-              }`}
+              className={`av-tab flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[12px] font-semibold sm:flex-row sm:gap-1.5 sm:text-[13px] ${mode === "return" ? "is-active-orange" : ""}`}
             >
-              รับคืนยาจากตึก
+              <Undo2 className="h-4 w-4 shrink-0" />
+              <span className="leading-tight">รับคืนยาจากตึก</span>
             </button>
           </div>
         )}
 
-        {/* แถบแจ้งว่ากำลังแก้ไขรายการเดิม (แทนที่ popup) */}
+        {/* แถบแจ้งว่ากำลังแก้ไขรายการเดิม */}
         {isEditMode && (
-          <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            <span>
-              ✏️ กำลังแก้ไขรายการ: <strong>{formData.searchDrug || "-"}</strong>
+          <div className="av-soft-amber flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm">
+            <span className="min-w-0">
+              <Pencil className="mr-1 inline h-3.5 w-3.5 align-[-2px]" /> กำลังแก้ไขรายการ: <strong>{formData.searchDrug || "-"}</strong>
               {formData.strength ? ` (${formData.strength})` : ""}
             </span>
             <button
               type="button"
               onClick={handleCancelEdit}
-              className="flex items-center gap-1 font-bold text-amber-700 hover:text-amber-900"
+              className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 font-bold hover:opacity-75"
             >
               <X className="h-3.5 w-3.5" /> ยกเลิก
             </button>
@@ -1365,17 +1373,17 @@ const sourceDepartments = departments.filter((d) => d.is_home);
         {/* ซ่อน field จ่ายยาทั้งหมดเมื่ออยู่ใน mode รับคืนยา */}
         {mode !== "return" && (<>
 
-        {/* หน่วยงานที่จ่าย ต้องเลือกก่อน เพราะสต็อก/ล็อตที่ค้นหาได้ผูกกับหน่วยงานนี้ */}
+        {/* หน่วยงานที่จ่าย ต้องเลือกก่อน */}
         <div>
-          <label className="mb-1 block text-sm font-bold text-[#2f8fdc]">
-            {mode === "replenish" ? "หน่วยงานที่เติม (ต้นทาง)" : "หน่วยงานที่จ่าย"} *
+          <label className={labelCls}>
+            <Building2 className="av-c-primary h-3.5 w-3.5" />
+            {mode === "replenish" ? "หน่วยงานที่เติม (ต้นทาง)" : "หน่วยงานที่จ่าย"} <span className="av-c-danger">*</span>
           </label>
           <select
             value={departmentId}
             onChange={handleDepartmentChange}
             required
-            
-            className="w-full rounded-lg border border-[#2f8fdc] px-3 py-2 text-sm h-11 focus:outline-none focus:ring-2 focus:ring-[#2f8fdc] disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
+            className={`${inputCls} av-input-emph`}
           >
             <option value="">เลือกหน่วยงาน</option>
             {(mode === "replenish" ? sourceDepartments : departments).map((d) => (
@@ -1385,19 +1393,21 @@ const sourceDepartments = departments.filter((d) => d.is_home);
             ))}
           </select>
           {mode === "dispense" && !departmentId && (
-            <p className="mt-1 text-[12px] text-red-500">กรุณาเลือกหน่วยงานก่อนค้นหารายการยา</p>
+            <p className="av-hint-danger mt-1 flex items-center gap-1 text-xs"><AlertTriangle className="h-3 w-3" /> กรุณาเลือกหน่วยงานก่อนค้นหารายการยา</p>
           )}
         </div>
 
-        {/* โหมดเติมยาหน่วยงาน: เลือกหน่วยงานปลายทางที่จะรับยา (ทุกหน่วยงาน ยกเว้น AVDC เอง) */}
+        {/* โหมดเติมยา: หน่วยงานปลายทาง */}
         {mode === "replenish" && (
           <div>
-            <label className="mb-1 block text-sm font-bold text-[#2f8fdc]">หน่วยงานปลายทาง *</label>
+            <label className={labelCls}>
+              <ArrowRightLeft className="av-c-primary h-3.5 w-3.5" /> หน่วยงานปลายทาง <span className="av-c-danger">*</span>
+            </label>
             <select
               value={destDepartmentId}
               onChange={(e) => setDestDepartmentId(e.target.value)}
               required
-              className="w-full rounded-lg border border-[#2f8fdc] px-3 py-2 text-sm h-11 focus:outline-none focus:ring-2 focus:ring-[#2f8fdc]"
+              className={`${inputCls} av-input-emph`}
             >
               <option value="">เลือกหน่วยงาน</option>
               {departments
@@ -1407,84 +1417,91 @@ const sourceDepartments = departments.filter((d) => d.is_home);
                 ))}
             </select>
             {!destDepartmentId && (
-              <p className="mt-1 text-[12px] text-red-500">กรุณาเลือกหน่วยงานปลายทางก่อนค้นหารายการยา</p>
+              <p className="av-hint-danger mt-1 flex items-center gap-1 text-xs"><AlertTriangle className="h-3 w-3" /> กรุณาเลือกหน่วยงานปลายทางก่อนค้นหารายการยา</p>
             )}
           </div>
         )}
 
-        {/* แถวที่ 1: คำนำหน้า, ชื่อ-นามสกุล, HN (เฉพาะโหมดจ่ายยาให้ผู้ป่วยเท่านั้น) */}
+        {/* ข้อมูลผู้ป่วย (เฉพาะโหมดจ่ายยาให้ผู้ป่วย) */}
         {mode === "dispense" && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-          <div className="sm:col-span-3">
-            <label className="block text-sm font-bold text-slate-800 mb-1">คำนำหน้า</label>
-            <select 
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#007bff] focus:outline-none focus:ring-2 focus:ring-[#007bff] h-11"
-              value={formData.prefix}
-              onChange={(e) => setFormData({...formData, prefix: e.target.value})}
-            >
-              <option value="">เลือก</option>
-              <option value="นาย">นาย</option>
-              <option value="นาง">นาง</option>
-              <option value="น.ส.">น.ส.</option>
-              <option value="ด.ช.">ด.ช.</option>
-              <option value="ด.ญ.">ด.ญ.</option>
-              <option value="พระ">พระ</option>
-              <option value="Mr.">Mr.</option>
-              <option value="Mrs.">Mrs.</option>
-            </select>
-          </div>
-          <div className="sm:col-span-5">
-            <label className="block text-sm font-bold text-slate-800 mb-1">ชื่อ-นามสกุล ผู้ป่วย</label>
-            <input 
-              type="text" 
-              placeholder="ระบุชื่อผู้ป่วย"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#007bff] focus:outline-none focus:ring-2 focus:ring-[#007bff] h-11"
-              value={formData.patientName}
-              onChange={(e) => setFormData({...formData, patientName: e.target.value})}
-            />
-          </div>
-          <div className="sm:col-span-4">
-            <label className="block text-sm font-bold text-slate-800 mb-1">HN</label>
-            <input 
-              type="text" 
-              placeholder="เลข HN"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#007bff] focus:outline-none focus:ring-2 focus:ring-[#007bff] h-11"
-              value={formData.hn}
-              onChange={(e) => setFormData({...formData, hn: e.target.value})}
-            />
-          </div>
-        </div>
+          <>
+            <p className="av-section-title flex items-center gap-2 pt-1 text-[11px] font-bold uppercase">ข้อมูลผู้ป่วย</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-3">
+                <label className={labelCls}>คำนำหน้า</label>
+                <select
+                  className={inputCls}
+                  value={formData.prefix}
+                  onChange={(e) => setFormData({...formData, prefix: e.target.value})}
+                >
+                  <option value="">เลือก</option>
+                  <option value="นาย">นาย</option>
+                  <option value="นาง">นาง</option>
+                  <option value="น.ส.">น.ส.</option>
+                  <option value="ด.ช.">ด.ช.</option>
+                  <option value="ด.ญ.">ด.ญ.</option>
+                  <option value="พระ">พระ</option>
+                  <option value="Mr.">Mr.</option>
+                  <option value="Mrs.">Mrs.</option>
+                </select>
+              </div>
+              <div className="sm:col-span-5">
+                <label className={labelCls}><User className="av-faint h-3.5 w-3.5" /> ชื่อ-นามสกุล ผู้ป่วย</label>
+                <input
+                  type="text"
+                  placeholder="ระบุชื่อผู้ป่วย"
+                  className={inputCls}
+                  value={formData.patientName}
+                  onChange={(e) => setFormData({...formData, patientName: e.target.value})}
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <label className={labelCls}>HN</label>
+                <input
+                  type="text"
+                  placeholder="เลข HN"
+                  className={`${inputCls} tabular-nums`}
+                  value={formData.hn}
+                  onChange={(e) => setFormData({...formData, hn: e.target.value})}
+                />
+              </div>
+            </div>
+          </>
         )}
 
-        {/* แถวที่ 2: วันที่จ่าย, เวลา */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <p className="av-section-title flex items-center gap-2 pt-1 text-[11px] font-bold uppercase">
+          {mode === "replenish" ? "รายละเอียดการเติมยา" : "รายละเอียดการจ่าย"}
+        </p>
+
+        {/* วันที่จ่าย, เวลา */}
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-bold text-slate-800 mb-1">วันที่จ่าย</label>
-            <input 
-              type="date" 
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#007bff] focus:outline-none focus:ring-2 focus:ring-[#007bff] h-11"
+            <label className={labelCls}><Calendar className="av-faint h-3.5 w-3.5" /> วันที่จ่าย</label>
+            <input
+              type="date"
+              className={inputCls}
               value={formData.dispenseDate}
               onChange={(e) => setFormData({...formData, dispenseDate: e.target.value})}
             />
           </div>
           <div>
-            <label className="block text-sm font-bold text-slate-800 mb-1">เวลา</label>
-            <input 
-              type="time" 
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#007bff] focus:outline-none focus:ring-2 focus:ring-[#007bff] h-11"
+            <label className={labelCls}><Clock className="av-faint h-3.5 w-3.5" /> เวลา</label>
+            <input
+              type="time"
+              className={inputCls}
               value={formData.dispenseTime}
               onChange={(e) => setFormData({...formData, dispenseTime: e.target.value})}
             />
           </div>
         </div>
 
-        {/* แถวที่ 3: เจ้าหน้าที่ผู้จ่าย (ค้นหาแบบ autocomplete จากตาราง staff) */}
+        {/* เจ้าหน้าที่ผู้จ่าย (autocomplete) */}
         <div className="relative">
-          <label className="block text-sm font-bold text-slate-800 mb-1">เภสัชกร/เจ้าหน้าที่ผู้จ่าย</label>
-          <input 
-            type="text" 
+          <label className={labelCls}>เภสัชกร/เจ้าหน้าที่ผู้จ่าย</label>
+          <input
+            type="text"
             placeholder="พิมพ์หรือใช้ลูกศร ↑↓ เพื่อเลือกชื่อผู้บันทึก"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#007bff] focus:outline-none focus:ring-2 focus:ring-[#007bff] h-11"
+            className={inputCls}
             value={formData.staff}
             onChange={handleSearchStaffChange}
             onKeyDown={handleStaffKeyDown}
@@ -1493,19 +1510,17 @@ const sourceDepartments = departments.filter((d) => d.is_home);
           />
 
           {showStaffDropdown && filteredStaff.length > 0 && (
-            <div className="absolute z-10 w-full mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-md">
+            <div className="av-dropdown absolute z-20 mt-1.5 max-h-52 w-full overflow-y-auto rounded-xl">
               {filteredStaff.map((s, idx) => (
                 <div
                   key={s.id}
                   onMouseDown={() => handleSelectStaff(s)}
                   onMouseEnter={() => setStaffHighlightIndex(idx)}
-                  className={`px-3 py-2 cursor-pointer text-sm border-b border-slate-50 ${
-                    idx === staffHighlightIndex ? "bg-blue-50" : "hover:bg-blue-50"
-                  }`}
+                  className={`av-dropdown-item cursor-pointer px-3 py-2.5 text-sm ${idx === staffHighlightIndex ? "is-active" : ""}`}
                 >
-                  <strong className="text-slate-800">{s.name}</strong>
+                  <strong className="av-text">{s.name}</strong>
                   {s.role && (
-                    <span className="text-[12px] text-slate-500 ml-2">({s.role})</span>
+                    <span className="av-muted ml-2 text-[12px]">({s.role})</span>
                   )}
                 </div>
               ))}
@@ -1513,186 +1528,170 @@ const sourceDepartments = departments.filter((d) => d.is_home);
           )}
         </div>
 
-        {/* แถวที่ 4: ค้นหายา (จาก v_dispensable_lots) */}
+        {/* ค้นหายา */}
         <div className="relative">
-          <label className="block text-sm font-bold text-slate-800 mb-1">
-            ค้นหารายการยา <span className="text-red-500 font-normal">*เรียงตามหมดอายุก่อน</span>
+          <label className={labelCls}>
+            ค้นหารายการยา <span className="av-chip-red rounded-full px-1.5 py-0 text-[10.5px] font-semibold">เรียงตามหมดอายุก่อน</span>
           </label>
-          <input 
-            type="text" 
-            placeholder={
-              mode === "replenish" && !destDepartmentId
-                ? "กรุณาเลือกหน่วยงานปลายทางก่อน"
-                : departmentId ? "พิมพ์ชื่อยา หรือใช้ลูกศร ↑↓ เพื่อเลือก..." : "กรุณาเลือกหน่วยงานก่อน"
-            }
-            disabled={!departmentId || (mode === "replenish" && !destDepartmentId)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#007bff] focus:outline-none focus:ring-2 focus:ring-[#007bff] h-11 disabled:bg-slate-50 disabled:cursor-not-allowed"
-            value={formData.searchDrug}
-            onChange={handleSearchDrugChange}
-            onKeyDown={handleDrugKeyDown}
-            onFocus={() => { if (formData.searchDrug) setShowDropdown(true); }}
-            onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
-          />
+          <div className="relative">
+            <Search className="av-faint pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder={
+                mode === "replenish" && !destDepartmentId
+                  ? "กรุณาเลือกหน่วยงานปลายทางก่อน"
+                  : departmentId ? "พิมพ์ชื่อยา หรือใช้ลูกศร ↑↓ เพื่อเลือก..." : "กรุณาเลือกหน่วยงานก่อน"
+              }
+              disabled={!departmentId || (mode === "replenish" && !destDepartmentId)}
+              className={`${inputCls} pl-9`}
+              value={formData.searchDrug}
+              onChange={handleSearchDrugChange}
+              onKeyDown={handleDrugKeyDown}
+              onFocus={() => { if (formData.searchDrug) setShowDropdown(true); }}
+              onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
+            />
+          </div>
           {drugFetchError && (
-            <p className="mt-1 text-[12px] text-amber-600">{drugFetchError}</p>
+            <p className="av-hint-warning mt-1 text-xs">{drugFetchError}</p>
           )}
           {isLotDataIncomplete && (
-            <p className="mt-1 text-[12px] text-red-500 font-medium">
-              ⚠ ล็อตนี้ยังไม่มีเลข Lot / วันหมดอายุที่สมบูรณ์ในระบบ กรุณาไปแก้ไขข้อมูลที่หน้า "คลังยา" ก่อนจ่ายยาจริง
+            <p className="av-soft-red mt-1.5 flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              ล็อตนี้ยังไม่มีเลข Lot / วันหมดอายุที่สมบูรณ์ในระบบ กรุณาไปแก้ไขข้อมูลที่หน้า "คลังยา" ก่อนจ่ายยาจริง
             </p>
           )}
 
           {showDropdown && filteredDrugs.length > 0 && (
-            <div className="absolute z-10 w-full mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-md">
+            <div className="av-dropdown absolute z-20 mt-1.5 max-h-60 w-full overflow-y-auto rounded-xl">
               {filteredDrugs.map((drug, idx) => (
                 <div
                   key={drug.lot_row_id}
                   onMouseDown={() => handleSelectDrug(drug)}
                   onMouseEnter={() => setDrugHighlightIndex(idx)}
-                  className={`px-3 py-2 cursor-pointer text-sm border-b border-slate-50 leading-relaxed ${
-                    idx === drugHighlightIndex ? "bg-blue-50" : "hover:bg-blue-50"
-                  }`}
+                  className={`av-dropdown-item cursor-pointer px-3 py-2.5 text-sm leading-relaxed ${idx === drugHighlightIndex ? "is-active" : ""}`}
                 >
-                  <span className="text-emerald-600 font-bold">[คงเหลือ: {drug.quantity} {unitFromForm(drug.form) || drug.unit || "หน่วย"}]</span>
-                  {" "}
-                  <span className="text-slate-800">{drug.drug_name}</span>
-                  {drug.strength && <span className="text-slate-500"> ({drug.strength})</span>}
-                  {" | "}
-                  <span className="text-slate-600">Lot: {drug.lot}</span>
-                  {" | "}
-                  <span className="text-red-500">Exp: {drug.exp_date}</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="av-text font-semibold">{drug.drug_name}</span>
+                    {drug.strength && <span className="av-muted">({drug.strength})</span>}
+                    <span className="av-chip-green ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold">
+                      คงเหลือ {drug.quantity} {unitFromForm(drug.form) || drug.unit || "หน่วย"}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[12px]">
+                    <span className="av-muted">Lot: <span className="av-text-2 font-semibold">{drug.lot}</span></span>
+                    <span className="av-c-danger">Exp: {drug.exp_date}</span>
+                  </div>
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        {/* แถวที่ 5: ความแรง, รูปแบบยา */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        {/* ความแรง, รูปแบบยา */}
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-bold text-slate-800 mb-1">ความแรง</label>
-            <input 
-              type="text" 
-              readOnly
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-500 cursor-not-allowed outline-none h-11"
-              value={formData.strength}
-            />
+            <label className={labelCls}>ความแรง</label>
+            <input type="text" readOnly className={readonlyCls} value={formData.strength} />
           </div>
           <div>
-            <label className="block text-sm font-bold text-slate-800 mb-1">รูปแบบยา</label>
-            <input 
-              type="text" 
-              readOnly
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-500 cursor-not-allowed outline-none h-11"
-              value={formData.drugType}
-            />
+            <label className={labelCls}>รูปแบบยา</label>
+            <input type="text" readOnly className={readonlyCls} value={formData.drugType} />
           </div>
         </div>
 
-        {/* แถวที่ 6: Lot Number และ จำนวนที่จ่าย */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        {/* Lot Number และ จำนวนที่จ่าย */}
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-bold text-slate-800 mb-1">Lot Number</label>
-            <input 
-              type="text" 
+            <label className={labelCls}>Lot Number</label>
+            <input
+              type="text"
               readOnly
-              className={`w-full rounded-lg border px-3 py-2 text-sm cursor-not-allowed outline-none h-11 ${
-                isLotDataIncomplete
-                  ? "border-red-300 bg-red-50 text-red-500"
-                  : "border-slate-200 bg-slate-50/50 text-slate-500"
-              }`}
+              className={`${readonlyCls} ${isLotDataIncomplete ? "av-input-error" : ""}`}
               value={formData.lotNumber}
             />
           </div>
           <div>
-            <label className="block text-sm font-bold text-[#007bff] mb-1">
+            <label className={`${labelCls} !text-[var(--av-primary)]`}>
               {mode === "replenish" ? "จำนวนที่เติม" : "จำนวนที่จ่าย"}{formData.unit ? ` (${formData.unit})` : ""}
             </label>
-            <input 
-              type="number" 
+            <input
+              type="number"
               required
               min="1"
-              className="w-full rounded-lg border-2 border-[#007bff] px-3 py-2 text-base font-bold text-[#007bff] focus:outline-none h-11"
+              className="av-input av-input-qty h-11 w-full rounded-xl px-3 text-base tabular-nums"
               value={formData.quantity}
               onChange={(e) => setFormData({...formData, quantity: e.target.value})}
             />
           </div>
         </div>
 
-        {/* แถวที่ 7: วันผลิต, วันหมดอายุ */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        {/* วันผลิต, วันหมดอายุ */}
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-bold text-slate-800 mb-1">วันผลิต</label>
-            <input 
-              type="text" 
-              placeholder="วว/ดด/ปปปป"
-              readOnly
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-400 cursor-not-allowed outline-none h-11"
-              value={formData.mfgDate}
-            />
+            <label className={labelCls}>วันผลิต</label>
+            <input type="text" placeholder="วว/ดด/ปปปป" readOnly className={readonlyCls} value={formData.mfgDate} />
           </div>
           <div>
-            <label className="block text-sm font-bold text-slate-800 mb-1">วันหมดอายุ</label>
-            <input 
-              type="text" 
+            <label className={labelCls}>วันหมดอายุ</label>
+            <input
+              type="text"
               placeholder="วว/ดด/ปปปป"
               readOnly
-              className={`w-full rounded-lg border px-3 py-2 text-sm cursor-not-allowed outline-none h-11 ${
-                isLotDataIncomplete
-                  ? "border-red-300 bg-red-50 text-red-500"
-                  : "border-slate-200 bg-slate-50/50 text-slate-400"
-              }`}
+              className={`${readonlyCls} ${isLotDataIncomplete ? "av-input-error" : ""}`}
               value={formData.expDate}
             />
           </div>
         </div>
 
-        {/* ปุ่ม "เพิ่มลงตะกร้า" — เฉพาะโหมดจ่ายยาปกติ (ไม่ใช้ตอนแก้ไขรายการเดิม หรือเติมยาหน่วยงาน) */}
+        {/* ปุ่ม "เพิ่มลงตะกร้า" — เฉพาะโหมดจ่ายยาปกติ */}
         {mode === "dispense" && !isEditMode && (
           <button
             type="button"
             onClick={addToCart}
             disabled={!formData.drugId || !formData.quantity}
-            className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#007bff]/50 py-2.5 text-sm font-bold text-[#007bff] hover:bg-blue-50 active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            className="av-btn-dashed flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition-all active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-4 w-4" /> เพิ่มรายการยานี้ลงตะกร้า
           </button>
         )}
 
-        {/* ตะกร้ายาที่รอบันทึก — แสดงเฉพาะเมื่อมีรายการอยู่ในตะกร้า */}
+        {/* ตะกร้ายาที่รอบันทึก */}
         {mode === "dispense" && !isEditMode && cart.length > 0 && (
-          <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-2">
-            <div className="flex items-center gap-1.5 text-sm font-bold text-[#0056b3]">
-              <ShoppingCart className="h-4 w-4" /> ตะกร้ายา ({cart.length} รายการ)
+          <div className="av-soft-primary space-y-2 rounded-2xl p-3">
+            <div className="av-c-primary-text flex items-center gap-1.5 text-sm font-bold">
+              <ShoppingCart className="h-4 w-4" /> ตะกร้ายา
+              <span className="av-chip-solid-primary rounded-full px-2 py-0 text-[11px]">{cart.length} รายการ</span>
             </div>
             {cart.map((item) => (
               <div
                 key={item.lotRowId}
-                className="flex items-center justify-between gap-2 rounded-lg bg-white border border-blue-100 px-3 py-2 text-sm"
+                className="av-card flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm"
               >
                 <div className="min-w-0">
-                  <span className="font-bold text-slate-800">{item.drugName}</span>
-                  {item.strength && <span className="text-slate-500"> ({item.strength})</span>}
-                  <div className="text-[12px] text-slate-500">
-                    Lot: {item.lotNumber || "-"} | จ่าย: <span className="font-bold text-[#007bff]">{item.quantity}</span> {item.unit || ""}
+                  <span className="av-text font-bold">{item.drugName}</span>
+                  {item.strength && <span className="av-muted"> ({item.strength})</span>}
+                  <div className="av-muted text-[12px]">
+                    Lot: {item.lotNumber || "-"} | จ่าย: <span className="av-c-primary font-bold">{item.quantity}</span> {item.unit || ""}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => editCartItem(item)}
-                  className="shrink-0 rounded-lg p-1.5 text-amber-500 hover:bg-amber-50 active:scale-95 transition-all"
-                  title="แก้ไขจำนวน/รายการนี้"
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => removeFromCart(item.lotRowId)}
-                  className="shrink-0 rounded-lg p-1.5 text-red-500 hover:bg-red-50 active:scale-95 transition-all"
-                  title="ลบออกจากตะกร้า"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => editCartItem(item)}
+                    className="av-icon-btn av-icon-btn-warning rounded-lg p-1.5 active:scale-95"
+                    title="แก้ไขจำนวน/รายการนี้"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeFromCart(item.lotRowId)}
+                    className="av-icon-btn av-icon-btn-danger rounded-lg p-1.5 active:scale-95"
+                    title="ลบออกจากตะกร้า"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -1703,66 +1702,69 @@ const sourceDepartments = departments.filter((d) => d.is_home);
         {/* โหมดรับคืนยาจากตึก */}
         {mode === "return" && (
           <div className="space-y-3 pt-1">
-            {/* หน่วยงานปลายทาง (รับยาคืน) */}
-            <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1">หน่วยงานปลายทาง *</label>
-              <select value={returnForm.dest} onChange={(e) => setReturnForm((f) => ({ ...f, dest: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100">
-                <option value="">-- เลือกหน่วยงาน --</option>
-                {departments.filter((d) => d.name === "ศูนย์ AVDC (Phar-OPD)" || d.name === "Phar-IPD").map((d) => (
-                  <option key={d.id} value={d.id}>{d.name}</option>
-                ))}
-              </select>
-            </div>
-            {/* หน่วยงานต้นทาง (คืนจากที่ไหน) */}
-            <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1">คืนยาจากหน่วยงาน *</label>
-              <select value={returnForm.ward} onChange={(e) => setReturnForm((f) => ({ ...f, ward: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100">
-                <option value="">-- เลือกหน่วยงาน --</option>
-                {departments.filter((d) => !d.name.includes("คลังยา")).map((d) => (
-                  <option key={d.id} value={d.id}>{d.name}</option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {/* หน่วยงานปลายทาง (รับยาคืน) */}
+              <div>
+                <label className={labelCls}>หน่วยงานปลายทาง <span className="av-c-danger">*</span></label>
+                <select value={returnForm.dest} onChange={(e) => setReturnForm((f) => ({ ...f, dest: e.target.value }))}
+                  className={returnInputCls}>
+                  <option value="">-- เลือกหน่วยงาน --</option>
+                  {departments.filter((d) => d.name === "ศูนย์ AVDC (Phar-OPD)" || d.name === "Phar-IPD").map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              </div>
+              {/* หน่วยงานต้นทาง (คืนจากที่ไหน) */}
+              <div>
+                <label className={labelCls}>คืนยาจากหน่วยงาน <span className="av-c-danger">*</span></label>
+                <select value={returnForm.ward} onChange={(e) => setReturnForm((f) => ({ ...f, ward: e.target.value }))}
+                  className={returnInputCls}>
+                  <option value="">-- เลือกหน่วยงาน --</option>
+                  {departments.filter((d) => !d.name.includes("คลังยา")).map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className="relative">
-              <label className="block text-xs font-bold text-slate-500 mb-1">ชื่อยา *</label>
+              <label className={labelCls}>ชื่อยา <span className="av-c-danger">*</span></label>
               <input type="text" placeholder="พิมพ์ชื่อยา..." value={returnForm.drugName}
                 onChange={(e) => handleReturnDrugSearch(e.target.value)}
                 onBlur={() => setTimeout(() => setShowDrugSug(false), 150)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 placeholder-slate-300 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100" />
+                className={returnInputCls} />
               {showDrugSug && (
-                <ul className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg max-h-48 overflow-y-auto">
+                <ul className="av-dropdown av-dropdown-orange absolute z-50 mt-1.5 max-h-48 w-full overflow-y-auto rounded-xl">
                   {drugSuggestions.map((d) => (
                     <li key={d.id} onMouseDown={() => handleReturnDrugSelect(d)}
-                      className="cursor-pointer px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-600">{d.name}</li>
+                      className="av-dropdown-item cursor-pointer px-3 py-2 text-sm font-semibold">{d.name}</li>
                   ))}
                 </ul>
               )}
             </div>
-            {/* รายการ Lot ที่คืน — คืนได้หลาย Lot ในการบันทึกครั้งเดียว */}
+
+            {/* รายการ Lot ที่คืน */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-slate-500">Lot ที่คืน *</label>
+                <label className="av-label text-[13px] font-semibold">Lot ที่คืน <span className="av-c-danger">*</span></label>
                 <button
                   type="button"
                   onClick={addReturnLot}
-                  className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-bold text-orange-600 transition-all hover:bg-orange-100 active:scale-95"
+                  className="av-btn-outline-orange inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold active:scale-95"
                 >
                   <Plus className="h-3.5 w-3.5" /> เพิ่ม Lot
                 </button>
               </div>
 
               {returnLots.map((row, i) => (
-                <div key={i} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                <div key={i} className="av-soft-surface space-y-2 rounded-2xl p-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-400">Lot ที่ {i + 1}</span>
+                    <span className="av-chip-slate rounded-full px-2 py-0.5 text-[11px] font-bold">Lot ที่ {i + 1}</span>
                     {returnLots.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeReturnLot(i)}
                         title="ลบ Lot นี้"
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-500"
+                        className="av-icon-btn av-icon-btn-danger inline-flex h-7 w-7 items-center justify-center rounded-lg"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -1773,27 +1775,27 @@ const sourceDepartments = departments.filter((d) => d.is_home);
                     placeholder="Lot Number เช่น LK196049"
                     value={row.lot}
                     onChange={(e) => updateReturnLot(i, "lot", e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 placeholder-slate-300 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                    className={returnInputCls}
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-slate-400">จำนวนที่คืน</label>
+                      <label className="av-muted mb-1 block text-[11px] font-bold">จำนวนที่คืน</label>
                       <input
                         type="number"
                         min="1"
                         placeholder="0"
                         value={row.qty}
                         onChange={(e) => updateReturnLot(i, "qty", e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 placeholder-slate-300 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                        className={returnInputCls}
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-slate-400">วันหมดอายุ</label>
+                      <label className="av-muted mb-1 block text-[11px] font-bold">วันหมดอายุ</label>
                       <input
                         type="date"
                         value={row.expDate}
                         onChange={(e) => updateReturnLot(i, "expDate", e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 placeholder-slate-300 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                        className={returnInputCls}
                       />
                     </div>
                   </div>
@@ -1801,40 +1803,40 @@ const sourceDepartments = departments.filter((d) => d.is_home);
               ))}
 
               {returnLots.length > 1 && (
-                <p className="text-right text-xs font-bold text-slate-500">
-                  รวมทั้งหมด <span className="text-orange-500">{returnTotalQty}</span> หน่วย จาก {returnLots.length} Lot
+                <p className="av-muted text-right text-xs font-bold">
+                  รวมทั้งหมด <span className="av-c-orange">{returnTotalQty}</span> หน่วย จาก {returnLots.length} Lot
                 </p>
               )}
             </div>
             <div className="relative">
-              <label className="block text-xs font-bold text-slate-500 mb-1">ผู้บันทึก</label>
+              <label className={labelCls}>ผู้บันทึก</label>
               <input type="text" placeholder="พิมพ์ชื่อผู้บันทึก..." value={returnForm.staffName}
                 onChange={(e) => handleReturnStaffSearch(e.target.value)}
                 onBlur={() => setTimeout(() => setShowReturnStaffSug(false), 150)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 placeholder-slate-300 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100" />
+                className={returnInputCls} />
               {showReturnStaffSug && (
-                <ul className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg max-h-48 overflow-y-auto">
+                <ul className="av-dropdown av-dropdown-orange absolute z-50 mt-1.5 max-h-48 w-full overflow-y-auto rounded-xl">
                   {returnStaffSuggestions.map((s) => (
                     <li key={s.id} onMouseDown={() => handleReturnStaffSelect(s)}
-                      className="cursor-pointer px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-600">{s.name}</li>
+                      className="av-dropdown-item cursor-pointer px-3 py-2 text-sm font-semibold">{s.name}</li>
                   ))}
                 </ul>
               )}
             </div>
-            <p className="text-xs text-slate-400">* ยาจะบันทึกเข้า <span className="font-bold text-orange-500">หน่วยงานปลายทาง</span> ที่เลือก พร้อม reason: <code className="bg-slate-100 px-1 rounded">return_from_ward</code></p>
+            <p className="av-muted text-xs">* ยาจะบันทึกเข้า <span className="av-c-orange font-bold">หน่วยงานปลายทาง</span> ที่เลือก พร้อม reason: <code className="av-chip-slate rounded px-1">return_from_ward</code></p>
           </div>
         )}
 
         {/* ปุ่มบันทึก */}
         {mode === "return" ? (
           <button type="button" onClick={handleReturnSubmit} disabled={returnLoading}
-            className="w-full mt-4 flex items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 text-base font-bold text-white shadow-sm hover:bg-orange-600 active:scale-[0.99] transition-all disabled:opacity-50 h-12">
+            className="av-btn-orange mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-bold transition-all active:scale-[0.99] disabled:opacity-50">
             <Save className="h-5 w-5" />
             {returnLoading ? "กำลังบันทึก..." : "บันทึกคืนยา"}
           </button>
         ) : (
           <button type="submit" disabled={loading}
-            className="w-full mt-4 flex items-center justify-center gap-2 rounded-xl bg-[#007bff] py-3 text-base font-bold text-white shadow-sm hover:bg-[#0069d9] active:scale-[0.99] transition-all disabled:opacity-50 h-12">
+            className="av-btn-primary mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-bold transition-all active:scale-[0.99] disabled:opacity-50">
             <Save className="h-5 w-5" />
             {loading ? "กำลังบันทึก..."
               : mode === "replenish" ? "บันทึกการเติมยาหน่วยงาน"
@@ -1846,7 +1848,7 @@ const sourceDepartments = departments.filter((d) => d.is_home);
       </form>
 
       {/* ไอคอนข้อมูล (i) ที่มุมซ้ายล่าง */}
-      <div className="absolute left-2.5 bottom-2.5 text-slate-400 hover:text-slate-600 cursor-pointer">
+      <div className="av-faint absolute bottom-2.5 left-2.5 cursor-pointer hover:opacity-70">
         <Info className="h-4 w-4" />
       </div>
 
