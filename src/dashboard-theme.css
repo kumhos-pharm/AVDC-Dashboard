@@ -124,3 +124,12 @@ html[data-avdc-theme="dark"] .avd-dash .text-\[\#5e3edc\] { color:#a993ff; }
 html[data-avdc-theme="dark"] .avd-dash .text-\[\#7c5cf0\] { color:#a993ff; }
 html[data-avdc-theme="dark"] .avd-dash .text-\[\#dc6b4f\] { color:#ff9578; }
 html[data-avdc-theme="dark"] .avd-dash .text-\[\#10b981\] { color:var(--av-success); }
+
+/* สีชุดใหม่ (สถานะ 'มากกว่า Max' สีม่วง, คอลัมน์ AVDC สีฟ้า, ขอบช่องต่ำกว่า Min) */
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#7c3aed\] { color:#b79cff; }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#6d28d9\] { color:#b79cff; }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#f1ebff\] { background-color:rgba(167,139,250,.15); }
+html[data-avdc-theme="dark"] .avd-dash .border-\[\#e4d9ff\] { border-color:rgba(167,139,250,.32); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#eef4ff\] { background-color:rgba(91,151,255,.07); }
+html[data-avdc-theme="dark"] .avd-dash .ring-\[\#f3b4b4\] { --tw-ring-color:rgba(255,122,122,.45); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#fef6df\] { background-color:var(--av-warning-soft); }

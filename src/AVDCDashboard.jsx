@@ -41,9 +41,9 @@ const NAVY_DEEP = "#0a1f4d";
 
 const STATUS = {
   ok: { text: "text-slate-700", bg: "", badgeBg: "bg-[#eaf7ef]", badgeText: "text-[#16a34a]", icon: CheckCircle2, dot: "bg-[#22c55e]", label: "เพียงพอ" },
-  near: { text: "text-[#d97706] font-bold", bg: "", badgeBg: "bg-[#fef6df]", badgeText: "text-[#b7860b]", icon: AlertTriangle, dot: "bg-[#f2c14e]", label: "ใกล้ต่ำกว่า Min" },
-  low: { text: "text-[#dc2626] font-bold", bg: "", badgeBg: "bg-[#fdeaea]", badgeText: "text-[#dc2626]", icon: XCircle, dot: "bg-[#e5534b]", label: "ต่ำกว่า Min" },
-  over: { text: "text-[#b3540c] font-bold", bg: "bg-[#fdead0]", badgeBg: "bg-[#fdead0]", badgeText: "text-[#b3540c]", icon: AlertTriangle, dot: "bg-[#f0973a]", label: "มากกว่า Max" },
+  near: { text: "text-[#d97706] font-bold", bg: "bg-[#fef6df]", badgeBg: "bg-[#fef6df]", badgeText: "text-[#b7860b]", icon: AlertTriangle, dot: "bg-[#f2c14e]", label: "ใกล้ต่ำกว่า Min" },
+  low: { text: "text-[#dc2626] font-bold", bg: "bg-[#fdeaea] ring-1 ring-inset ring-[#f3b4b4]", badgeBg: "bg-[#fdeaea]", badgeText: "text-[#dc2626]", icon: XCircle, dot: "bg-[#e5534b]", label: "ต่ำกว่า Min" },
+  over: { text: "text-[#7c3aed] font-bold", bg: "bg-[#f1ebff]", badgeBg: "bg-[#f1ebff]", badgeText: "text-[#6d28d9]", icon: ArrowUpCircle, dot: "bg-[#8b5cf6]", label: "มากกว่า Max" },
   none: { text: "text-slate-300", bg: "", badgeBg: "bg-slate-100", badgeText: "text-slate-400", icon: MinusCircle, dot: "bg-slate-300", label: "ไม่มี" },
 };
 
@@ -329,6 +329,8 @@ export default function AVDCDashboard() {
     near: watchlist.filter((w) => w.status === "near").length,
     over: watchlist.filter((w) => w.status === "over").length,
   };
+  // ใช้แค่เลือกสีการ์ด "รายการที่ต้องติดตาม": เป็นโทนแดงเฉพาะตอนมีรายการต่ำกว่า Min จริง
+  const hasCritical = watchCounts.low > 0;
 
   // สัดส่วนสถานะยาทั้งหมด (นับทุก เพียงพอ/ใกล้ต่ำกว่า/ต่ำกว่า/เกิน Max ยกเว้น "ไม่มี") — ใช้ทำแถบสรุปในการ์ดรายการที่ต้องติดตาม
   const statusBreakdown = useMemo(() => {
@@ -475,8 +477,8 @@ export default function AVDCDashboard() {
                 label="ยาใกล้หมดอายุ (90 วัน)" 
                 value={expiringLots.length} 
                 unit="ล็อต" 
-                borderColor="#fbd7d0"
-                bg="#fff1ee"
+                borderColor={expiringLots.length > 0 ? "#fb923c" : "#e2e8f0"}
+                bg={expiringLots.length > 0 ? "#ffedd5" : "#f8fafc"}
                 isLast={true}
                 onClick={() => setActiveModal("expiring")}
               />
@@ -626,7 +628,7 @@ export default function AVDCDashboard() {
                           const isZeroStock = cell && (!cell.quantity || cell.quantity <= 0);
 
                           return (
-                            <td key={dep.id} className={`p-1.5 text-center ${isHome ? "bg-[#eaf7ef]/70" : ""}`}>
+                            <td key={dep.id} className={`p-1.5 text-center ${isHome ? "bg-[#eef4ff]" : ""}`}>
                               {hasStock ? (
                                 <button
                                   onClick={() => setCellDetail({ drugName: row.name, deptName: dep.name, deptId: dep.id, cell })}
@@ -635,7 +637,7 @@ export default function AVDCDashboard() {
                                 >
                                   <span className="text-[15px] font-extrabold">{cell.quantity}</span>
                                   {cell.max != null && (
-                                    <span className="text-[11px] font-bold text-blue-600">/{cell.max}</span>
+                                    <span className="text-[11px] font-bold text-slate-400">/{cell.max}</span>
                                   )}
                                 </button>
                               ) : isZeroStock ? (
@@ -647,7 +649,7 @@ export default function AVDCDashboard() {
                                 >
                                   <span className="text-[15px] font-extrabold">0</span>
                                   {cell.max != null && (
-                                    <span className="text-[11px] font-bold text-blue-400">/{cell.max}</span>
+                                    <span className="text-[11px] font-bold text-slate-300">/{cell.max}</span>
                                   )}
                                 </button>
                               ) : (
@@ -758,9 +760,9 @@ export default function AVDCDashboard() {
               <div className="flex flex-col gap-4">
 
               {/* การ์ดรายการติดตามด่วน */}
-              <div className="rounded-3xl border border-red-100 bg-[#fff5f5] p-4 shadow-sm flex flex-col justify-between">
+              <div className={`rounded-3xl p-4 flex flex-col justify-between ${hasCritical ? "border border-red-100 bg-[#fff5f5] shadow-sm" : "av-card"}`}>
                 <div>
-                  <h3 className="mb-3 text-sm font-black text-red-700 tracking-wide uppercase">รายการที่ต้องติดตาม</h3>
+                  <h3 className={`mb-3 text-sm font-black tracking-wide uppercase ${hasCritical ? "text-red-700" : "text-slate-700"}`}>รายการที่ต้องติดตาม</h3>
                   <div className="space-y-2.5">
                     <button
                       onClick={() => { setWatchStatus("low"); setActiveModal("watch"); }}
@@ -784,10 +786,10 @@ export default function AVDCDashboard() {
                     </button>
                     <button
                       onClick={() => { setWatchStatus("over"); setActiveModal("watch"); }}
-                      className="flex w-full items-center justify-between rounded-xl bg-white/90 px-3 py-2 text-sm border border-orange-100 transition hover:bg-white hover:shadow-sm"
+                      className="flex w-full items-center justify-between rounded-xl bg-white/90 px-3 py-2 text-sm border border-[#e4d9ff] transition hover:bg-white hover:shadow-sm"
                       title="คลิกเพื่อดูรายการ"
                     >
-                      <span className="flex items-center gap-1.5 font-bold text-[#b3540c]">
+                      <span className="flex items-center gap-1.5 font-bold text-[#6d28d9]">
                         <ArrowUpCircle className="h-4 w-4" /> เกิน Max
                       </span>
                       <span className="font-extrabold text-slate-700">{watchCounts.over} รายการ</span>
@@ -795,7 +797,7 @@ export default function AVDCDashboard() {
                   </div>
 
                   {/* แถบสัดส่วนสถานะยาทั้งหมด */}
-                  <div className="mt-3 rounded-xl border border-red-100 bg-white/90 p-3">
+                  <div className={`mt-3 rounded-xl border bg-white/90 p-3 ${hasCritical ? "border-red-100" : "border-slate-100"}`}>
                     <p className="mb-2 text-xs font-bold text-slate-500">สัดส่วนสถานะยาทั้งหมด</p>
                     <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
                       {statusBreakdown.total > 0 && (
@@ -817,7 +819,7 @@ export default function AVDCDashboard() {
 
                   {/* รายการล่าสุดที่ต้องดูก่อน — พรีวิว 3 รายการวิกฤตสุด */}
                   {topWatchItems.length > 0 && (
-                    <div className="mt-3 rounded-xl border border-red-100 bg-white/90 p-3">
+                    <div className={`mt-3 rounded-xl border bg-white/90 p-3 ${hasCritical ? "border-red-100" : "border-slate-100"}`}>
                       <p className="mb-2 text-xs font-bold text-slate-500">รายการล่าสุดที่ต้องดูก่อน</p>
                       <div className="space-y-1">
                         {topWatchItems.map((w, idx) => {
@@ -842,12 +844,12 @@ export default function AVDCDashboard() {
                 </div>
 
                 <div className="mt-4 space-y-2">
-                  <div className="rounded-xl bg-red-600 py-2.5 text-center text-base font-black text-white">
+                  <div className={`rounded-xl py-2.5 text-center text-base font-black ${hasCritical ? "bg-red-600 text-white" : "border border-slate-200 bg-slate-100 text-slate-700"}`}>
                     รวม {watchCounts.low + watchCounts.near + watchCounts.over} รายการ
                   </div>
                   <button
                     onClick={() => { setWatchStatus("all"); setActiveModal("watch"); }}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white py-2 text-sm font-bold text-red-600 transition hover:bg-red-50"
+                    className={`flex w-full items-center justify-center gap-1.5 rounded-xl border bg-white py-2 text-sm font-bold transition ${hasCritical ? "border-red-200 text-red-600 hover:bg-red-50" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}
                   >
                     <ListChecks className="h-4 w-4" /> ดูรายการทั้งหมด
                   </button>
@@ -1063,7 +1065,7 @@ export default function AVDCDashboard() {
           watchStatus === "all" ? (
             <ListChecks className="h-8 w-8 shrink-0 text-red-600" />
           ) : watchStatus === "over" ? (
-            <ArrowUpCircle className="h-8 w-8 shrink-0 text-[#b3540c]" />
+            <ArrowUpCircle className="h-8 w-8 shrink-0 text-[#6d28d9]" />
           ) : watchStatus === "near" ? (
             <AlertTriangle className="h-8 w-8 shrink-0 text-amber-500" />
           ) : (
