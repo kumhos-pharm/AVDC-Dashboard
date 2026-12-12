@@ -5,7 +5,9 @@ import Swal from "sweetalert2";
 import avdcLogo from "./assets/avdc-logo-dark.png";
 import { useAuth } from "./AuthContext";
 
-const BLUE = "#2f8fdc";
+const BLUE = "#1d6fe8";
+const BLUE_DARK = "#155bc4";
+const BRAND_GRADIENT = "linear-gradient(90deg, #1d6fe8, #4a9bd1, #15935a)";
 const USERNAME_DOMAIN = "avdc.local";
 
 export default function LoginPage({
@@ -81,24 +83,26 @@ export default function LoginPage({
       style={{
         backgroundColor: "#071a42",
         backgroundImage:
-          "radial-gradient(circle at 18% 20%, rgba(47,143,220,.35), transparent 45%), radial-gradient(circle at 85% 85%, rgba(74,222,128,.18), transparent 40%)",
+          "radial-gradient(circle at 18% 20%, rgba(29,111,232,.28), transparent 45%), radial-gradient(circle at 85% 85%, rgba(21,147,90,.18), transparent 40%)",
       }}
     >
-      <div className="w-full max-w-4xl overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col md:flex-row">
+      <div className="relative w-full max-w-4xl overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl ring-1 ring-white/10 flex flex-col md:flex-row">
+        {/* แถบไล่สีฟ้า→เขียว (ชุดเดียวกับหน้าบันทึกจ่ายยาและแดชบอร์ด) */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-1" style={{ background: BRAND_GRADIENT }} />
 
         {/* ===== ฝั่งซ้าย / บน (mobile): แบนเนอร์ ===== */}
         <div
           className="relative overflow-hidden flex flex-col items-center justify-center gap-4 md:gap-5
                      px-6 py-8 sm:px-10 sm:py-10 md:py-14 md:w-[46%]"
           style={{
-            backgroundColor: "#071a42",
+            backgroundColor: "#12306e",
             backgroundImage:
-              "radial-gradient(circle at 20% 15%, rgba(47,143,220,.3), transparent 50%), radial-gradient(circle at 80% 85%, rgba(74,222,128,.15), transparent 45%)",
+              "radial-gradient(circle at 20% 15%, rgba(29,111,232,.35), transparent 50%), radial-gradient(circle at 80% 85%, rgba(61,220,154,.14), transparent 45%), linear-gradient(160deg, #163a80 0%, #0b1f4d 100%)",
           }}
         >
           {/* วงกลมประดับ */}
-          <div className="pointer-events-none absolute" style={{ width: 280, height: 280, borderRadius: "50%", border: "36px solid rgba(47,143,220,0.07)", bottom: -80, right: -80 }} />
-          <div className="pointer-events-none absolute" style={{ width: 160, height: 160, borderRadius: "50%", border: "24px solid rgba(74,222,128,0.07)", top: -45, left: 35 }} />
+          <div className="pointer-events-none absolute" style={{ width: 280, height: 280, borderRadius: "50%", border: "36px solid rgba(91,151,255,0.08)", bottom: -80, right: -80 }} />
+          <div className="pointer-events-none absolute" style={{ width: 160, height: 160, borderRadius: "50%", border: "24px solid rgba(61,220,154,0.08)", top: -45, left: 35 }} />
 
           {/* โลโก้ — เล็กลงบน mobile */}
           <img
@@ -112,15 +116,15 @@ export default function LoginPage({
           <div className="relative z-10 text-center">
             <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-white leading-snug">{title}</h1>
             {subtitle && (
-              <p className="mt-1 text-xs sm:text-sm font-medium" style={{ color: "#9db4de" }}>{subtitle}</p>
+              <p className="mt-1 text-xs sm:text-sm font-medium" style={{ color: "#c3d3f0" }}>{subtitle}</p>
             )}
             {subtitle2 && (
-              <p className="text-xs sm:text-sm font-medium" style={{ color: "#9db4de" }}>{subtitle2}</p>
+              <p className="text-xs sm:text-sm font-medium" style={{ color: "#c3d3f0" }}>{subtitle2}</p>
             )}
           </div>
 
           {/* เส้นแบ่ง — ซ่อนบน mobile เล็กมาก */}
-          <div className="relative z-10 w-full hidden sm:block" style={{ height: 1, background: "rgba(255,255,255,0.1)" }} />
+          <div className="relative z-10 w-full hidden sm:block" style={{ height: 1, background: "rgba(255,255,255,0.14)" }} />
 
           {/* Feature list — ซ่อนบน mobile เพื่อประหยัดพื้นที่ แสดงตั้งแต่ sm ขึ้นไป */}
           <ul className="relative z-10 hidden sm:flex flex-col gap-2.5 w-full">
@@ -128,17 +132,17 @@ export default function LoginPage({
               <li key={i} className="flex items-center gap-3">
                 <span
                   className="flex-shrink-0 flex items-center justify-center rounded-full"
-                  style={{ width: 22, height: 22, background: "rgba(74,222,128,0.18)", border: "1px solid rgba(74,222,128,0.4)" }}
+                  style={{ width: 22, height: 22, background: "rgba(61,220,154,0.14)", border: "1px solid rgba(61,220,154,0.35)" }}
                 >
-                  <CheckCircle2 className="text-green-400" style={{ width: 12, height: 12 }} />
+                  <CheckCircle2 style={{ width: 12, height: 12, color: "#3ddc9a" }} />
                 </span>
-                <span className="text-xs sm:text-sm" style={{ color: "#c8d8f0" }}>{f}</span>
+                <span className="text-xs sm:text-sm" style={{ color: "#dbe6f7" }}>{f}</span>
               </li>
             ))}
           </ul>
 
           {/* เครดิต */}
-          <p className="relative z-10 text-[10px] sm:text-xs" style={{ color: "rgba(157,180,222,0.5)" }}>
+          <p className="relative z-10 text-[10px] sm:text-xs" style={{ color: "rgba(255,255,255,0.6)" }}>
             พัฒนาโดย สายัญ ธุนันทา · © 2026
           </p>
         </div>
@@ -170,8 +174,8 @@ export default function LoginPage({
               placeholder="ชื่อผู้ใช้"
               className="mb-4 w-full rounded-xl px-4 py-3 text-sm outline-none transition"
               style={{ border: "1.5px solid #e2e8f0", background: "#f8fafc", color: "#1e293b" }}
-              onFocus={(e) => { e.target.style.borderColor = BLUE; e.target.style.background = "#fff"; }}
-              onBlur={(e) => { e.target.style.borderColor = "#e2e8f0"; e.target.style.background = "#f8fafc"; }}
+              onFocus={(e) => { e.target.style.borderColor = BLUE; e.target.style.background = "#fff"; e.target.style.boxShadow = "0 0 0 4px rgba(29,111,232,0.15)"; }}
+              onBlur={(e) => { e.target.style.borderColor = "#e2e8f0"; e.target.style.background = "#f8fafc"; e.target.style.boxShadow = "none"; }}
             />
 
             {/* รหัสผ่าน */}
@@ -185,8 +189,8 @@ export default function LoginPage({
                 placeholder="••••••••"
                 className="w-full rounded-xl px-4 py-3 pr-11 text-sm outline-none transition"
                 style={{ border: "1.5px solid #e2e8f0", background: "#f8fafc", color: "#1e293b" }}
-                onFocus={(e) => { e.target.style.borderColor = BLUE; e.target.style.background = "#fff"; }}
-                onBlur={(e) => { e.target.style.borderColor = "#e2e8f0"; e.target.style.background = "#f8fafc"; }}
+                onFocus={(e) => { e.target.style.borderColor = BLUE; e.target.style.background = "#fff"; e.target.style.boxShadow = "0 0 0 4px rgba(29,111,232,0.15)"; }}
+                onBlur={(e) => { e.target.style.borderColor = "#e2e8f0"; e.target.style.background = "#f8fafc"; e.target.style.boxShadow = "none"; }}
               />
               <button
                 type="button"
@@ -205,16 +209,16 @@ export default function LoginPage({
               type="submit"
               disabled={submitting}
               className="mt-5 sm:mt-6 flex w-full items-center justify-center gap-2 rounded-xl py-3 sm:py-3.5 text-sm sm:text-base font-semibold text-white transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
-              style={{ backgroundColor: BLUE }}
-              onMouseEnter={(e) => !submitting && (e.currentTarget.style.backgroundColor = "#2278c4")}
-              onMouseLeave={(e) => !submitting && (e.currentTarget.style.backgroundColor = BLUE)}
+              style={{ background: `linear-gradient(135deg, ${BLUE}, ${BLUE_DARK})`, boxShadow: `0 10px 24px -12px ${BLUE}` }}
+              onMouseEnter={(e) => !submitting && (e.currentTarget.style.filter = "brightness(1.1)")}
+              onMouseLeave={(e) => (e.currentTarget.style.filter = "")}
             >
               {submitting ? <Loader2 className="animate-spin" style={{ width: 18, height: 18 }} /> : <LogIn style={{ width: 18, height: 18 }} />}
               {submitting ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
             </button>
           </form>
 
-          <p className="mt-4 text-center text-xs" style={{ color: "#94a3b8" }}>
+          <p className="mt-4 text-center text-xs" style={{ color: "#64748b" }}>
             ออกจากระบบอัตโนมัติเมื่อไม่มีการใช้งาน 10 นาที
           </p>
         
