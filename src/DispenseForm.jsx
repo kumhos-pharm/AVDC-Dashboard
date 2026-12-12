@@ -1319,7 +1319,7 @@ const sourceDepartments = departments.filter((d) => d.is_home);
           </span>
           <div className="min-w-0">
             <h2 className="av-title text-lg font-bold leading-tight sm:text-xl">บันทึกการจ่ายยา</h2>
-            <p className="av-muted truncate text-xs sm:text-[13px]">{modeSubtitle}</p>
+            <p className="av-muted text-xs leading-snug sm:text-[13px]">{modeSubtitle}</p>
           </div>
         </div>
 
@@ -1329,26 +1329,26 @@ const sourceDepartments = departments.filter((d) => d.is_home);
             <button
               type="button"
               onClick={() => handleModeChange("dispense")}
-              className={`av-tab flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[12px] font-semibold sm:flex-row sm:gap-1.5 sm:text-[13px] ${mode === "dispense" ? "is-active" : ""}`}
+              className={`av-tab flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[12px] font-semibold sm:flex-row sm:gap-1.5 sm:text-[13px] lg:flex-col lg:gap-0.5 lg:text-[12px] xl:flex-row xl:gap-1.5 xl:text-[13px] ${mode === "dispense" ? "is-active" : ""}`}
             >
               <Pill className="h-4 w-4 shrink-0" />
-              <span className="leading-tight">จ่ายยาให้ผู้ป่วย</span>
+              <span className="whitespace-nowrap leading-tight">จ่ายยาให้ผู้ป่วย</span>
             </button>
             <button
               type="button"
               onClick={() => handleModeChange("replenish")}
-              className={`av-tab flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[12px] font-semibold sm:flex-row sm:gap-1.5 sm:text-[13px] ${mode === "replenish" ? "is-active" : ""}`}
+              className={`av-tab flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[12px] font-semibold sm:flex-row sm:gap-1.5 sm:text-[13px] lg:flex-col lg:gap-0.5 lg:text-[12px] xl:flex-row xl:gap-1.5 xl:text-[13px] ${mode === "replenish" ? "is-active" : ""}`}
             >
               <ArrowRightLeft className="h-4 w-4 shrink-0" />
-              <span className="leading-tight">เติมยาหน่วยงาน</span>
+              <span className="whitespace-nowrap leading-tight">เติมยาหน่วยงาน</span>
             </button>
             <button
               type="button"
               onClick={() => { setMode("return"); setCart([]); }}
-              className={`av-tab flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[12px] font-semibold sm:flex-row sm:gap-1.5 sm:text-[13px] ${mode === "return" ? "is-active-orange" : ""}`}
+              className={`av-tab flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-[12px] font-semibold sm:flex-row sm:gap-1.5 sm:text-[13px] lg:flex-col lg:gap-0.5 lg:text-[12px] xl:flex-row xl:gap-1.5 xl:text-[13px] ${mode === "return" ? "is-active-orange" : ""}`}
             >
               <Undo2 className="h-4 w-4 shrink-0" />
-              <span className="leading-tight">รับคืนยาจากตึก</span>
+              <span className="whitespace-nowrap leading-tight">รับคืนยาจากตึก</span>
             </button>
           </div>
         )}
