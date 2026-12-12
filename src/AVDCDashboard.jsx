@@ -19,7 +19,6 @@ import {
   AlertOctagon,
   Calendar,
   Pill,
-  Database,
   X,
   ListChecks,
   Clock,
@@ -96,7 +95,7 @@ function OfficialAVDCLogo({ className = "h-20 w-20" }) {
 // =========================================================================
 // Component การ์ดสรุปยอด (พร้อมระบบป้องกันข้อความตกหล่น)
 // =========================================================================
-function SummaryCard({ customIcon, label, value, unit, borderColor, bg, isLast, onClick }) {
+function SummaryCard({ customIcon, label, value, unit, borderColor, bg, isLast, onClick, hint }) {
   const clickable = typeof onClick === "function";
   return (
     <div
@@ -119,6 +118,7 @@ function SummaryCard({ customIcon, label, value, unit, borderColor, bg, isLast, 
           <span className="av-text whitespace-nowrap text-2xl font-black leading-none tabular-nums md:text-3xl">{value}</span>
           {unit && <span className="av-faint text-xs font-bold leading-tight">{unit}</span>}
         </div>
+        {hint && <span className="av-muted mt-1.5 block truncate text-[11px] font-semibold leading-tight">{hint}</span>}
       </div>
       {clickable && <ChevronRight className="av-faint h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />}
     </div>
@@ -331,6 +331,10 @@ export default function AVDCDashboard() {
   };
   // ใช้แค่เลือกสีการ์ด "รายการที่ต้องติดตาม": เป็นโทนแดงเฉพาะตอนมีรายการต่ำกว่า Min จริง
   const hasCritical = watchCounts.low > 0;
+  // ล็อตที่หมดอายุใกล้ที่สุด (ใช้แสดงบรรทัดสรุปใต้การ์ด "ยาใกล้หมดอายุ" เท่านั้น)
+  const nearestExpiring = expiringLots.length
+    ? expiringLots.reduce((a, b) => ((b.daysLeft ?? Infinity) < (a.daysLeft ?? Infinity) ? b : a))
+    : null;
 
   // สัดส่วนสถานะยาทั้งหมด (นับทุก เพียงพอ/ใกล้ต่ำกว่า/ต่ำกว่า/เกิน Max ยกเว้น "ไม่มี") — ใช้ทำแถบสรุปในการ์ดรายการที่ต้องติดตาม
   const statusBreakdown = useMemo(() => {
@@ -452,6 +456,7 @@ export default function AVDCDashboard() {
                 unit="รายการ" 
                 borderColor="#c8ebd3"
                 bg="#eaf7ef"
+                hint={watchCounts.low > 0 ? `ต่ำกว่า Min ${watchCounts.low} รายการ` : "ไม่มีรายการต่ำกว่า Min"}
                 onClick={() => setActiveModal("drugs")}
               />
               <SummaryCard 
@@ -480,6 +485,7 @@ export default function AVDCDashboard() {
                 borderColor={expiringLots.length > 0 ? "#fb923c" : "#e2e8f0"}
                 bg={expiringLots.length > 0 ? "#ffedd5" : "#f8fafc"}
                 isLast={true}
+                hint={nearestExpiring ? `ใกล้สุด: ${nearestExpiring.drugName} เหลือ ${nearestExpiring.daysLeft} วัน` : "ไม่มีล็อตใกล้หมดอายุ"}
                 onClick={() => setActiveModal("expiring")}
               />
             </div>
@@ -503,7 +509,7 @@ export default function AVDCDashboard() {
                   <MapPin className="av-c-primary h-4 w-4 shrink-0" />
                   ยา Antidote &amp; Vital Drug ที่มีในหน่วยงาน (แสดงเฉพาะคงเหลือ)
                 </h2>
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
                   <div className="relative w-full sm:w-56">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -551,11 +557,58 @@ export default function AVDCDashboard() {
                 </div>
               </div>
 
-              <p className="mb-2 flex items-center gap-1 text-xs font-semibold text-slate-400 lg:hidden">
+              <p className="mb-2 hidden items-center gap-1 text-xs font-semibold text-slate-400 md:flex lg:hidden">
                 <span>👉</span> เลื่อนซ้าย-ขวาเพื่อดูข้อมูลหน่วยงานอื่น
               </p>
-              <div className="overflow-x-auto rounded-xl">
-                <table className="w-full min-w-[1180px] border-collapse text-sm">
+
+              {/* มือถือ: แสดงเป็นการ์ดยาละใบ เฉพาะหน่วยงานที่มียานั้น (ข้อมูลชุดเดียวกับตาราง) */}
+              <div className="space-y-2.5 md:hidden">
+                {filteredDrugs.length === 0 && (
+                  <p className="py-8 text-center text-sm text-slate-400">ไม่พบรายการที่ตรงกับตัวกรองที่เลือก</p>
+                )}
+                {filteredDrugs.map((row) => {
+                  const deptCells = departments.filter((dep) => row.byDept[dep.name]);
+                  return (
+                    <div key={row.name} className="rounded-2xl border border-slate-100 bg-slate-50/50 p-3">
+                      <div className="mb-2 flex items-center gap-2 font-bold text-slate-700">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#eaf1fb] text-[#20509e]">
+                          <Syringe className="h-3.5 w-3.5" />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{row.name}</span>
+                        <span className="shrink-0 text-xs font-semibold text-slate-400">{deptCells.length} หน่วยงาน</span>
+                      </div>
+                      {deptCells.length === 0 ? (
+                        <p className="text-xs text-slate-400">ยังไม่มีในหน่วยงานใด</p>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {deptCells.map((dep) => {
+                            const cell = row.byDept[dep.name];
+                            const status = statusOf(cell);
+                            const st = STATUS[status];
+                            const isHome = dep.id === homeDept?.id;
+                            return (
+                              <button
+                                key={dep.id}
+                                onClick={() => setCellDetail({ drugName: row.name, deptName: dep.name, deptId: dep.id, cell })}
+                                className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left ${isHome ? "border-[#c9dafc] bg-[#eef4ff]" : "border-slate-100 bg-white"}`}
+                              >
+                                <span className="min-w-0 truncate text-xs font-semibold text-slate-500">{dep.name}</span>
+                                <span className={`flex shrink-0 items-baseline gap-[2px] rounded-md px-1.5 py-0.5 tabular-nums ${status === "none" ? "text-slate-400" : st.text} ${st.bg}`}>
+                                  <span className="text-sm font-extrabold">{cell.quantity || 0}</span>
+                                  {cell.max != null && <span className="text-[10px] font-bold text-slate-400">/{cell.max}</span>}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden overflow-x-auto rounded-xl md:block">
+                <table className="w-full min-w-[1180px] border-collapse text-sm tabular-nums">
                   <thead>
                     <tr>
                       <th
@@ -632,30 +685,34 @@ export default function AVDCDashboard() {
                               {hasStock ? (
                                 <button
                                   onClick={() => setCellDetail({ drugName: row.name, deptName: dep.name, deptId: dep.id, cell })}
-                                  className={`mx-auto flex h-8 w-[64px] items-baseline justify-center gap-[3px] rounded-md leading-none transition hover:ring-2 hover:ring-offset-1 ${st.text} ${st.bg}`}
+                                  className={`mx-auto flex h-8 w-[64px] items-center justify-center rounded-md leading-none transition hover:ring-2 hover:ring-offset-1 ${st.text} ${st.bg}`}
                                   title={`ดูรายละเอียด: ${row.name} (${dep.name})${cell.max != null ? ` — Max ${cell.max}` : ""}`}
                                 >
-                                  <span className="text-[15px] font-extrabold">{cell.quantity}</span>
-                                  {cell.max != null && (
-                                    <span className="text-[11px] font-bold text-slate-400">/{cell.max}</span>
-                                  )}
+                                  <span className="flex items-baseline gap-[3px]">
+                                    <span className="text-[15px] font-extrabold">{cell.quantity}</span>
+                                    {cell.max != null && (
+                                      <span className="text-[11px] font-bold text-slate-400">/{cell.max}</span>
+                                    )}
+                                  </span>
                                 </button>
                               ) : isZeroStock ? (
                                 // มี cell (ยาถูกกำหนดไว้) แต่ quantity = 0 → แสดง 0/max
                                 <button
                                   onClick={() => setCellDetail({ drugName: row.name, deptName: dep.name, deptId: dep.id, cell })}
-                                  className="mx-auto flex h-8 w-[64px] items-baseline justify-center gap-[3px] rounded-md leading-none transition hover:ring-2 hover:ring-offset-1 text-slate-400"
+                                  className="mx-auto flex h-8 w-[64px] items-center justify-center rounded-md leading-none transition hover:ring-2 hover:ring-offset-1 text-slate-400"
                                   title={`ไม่มีคงเหลือ: ${row.name} (${dep.name})${cell.max != null ? ` — Max ${cell.max}` : ""}`}
                                 >
-                                  <span className="text-[15px] font-extrabold">0</span>
-                                  {cell.max != null && (
-                                    <span className="text-[11px] font-bold text-slate-300">/{cell.max}</span>
-                                  )}
+                                  <span className="flex items-baseline gap-[3px]">
+                                    <span className="text-[15px] font-extrabold">0</span>
+                                    {cell.max != null && (
+                                      <span className="text-[11px] font-bold text-slate-300">/{cell.max}</span>
+                                    )}
+                                  </span>
                                 </button>
                               ) : (
                                 // ไม่มี cell เลย (ยาไม่ถูกกำหนดในหน่วยงานนี้) → แสดง -
-                                <div className="mx-auto flex h-8 w-[60px] items-center justify-center rounded-md font-extrabold text-slate-300">
-                                  -
+                                <div className="mx-auto flex h-8 w-[60px] items-center justify-center" title="ไม่มีในหน่วยงานนี้">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-slate-200" />
                                 </div>
                               )}
                             </td>
@@ -679,7 +736,7 @@ export default function AVDCDashboard() {
             </div>
 
             {/* ตารางเปรียบเทียบ Min/Max */}
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px] xl:items-start">
               <div className="av-card rounded-3xl p-4 md:p-5 min-w-0">
                 <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-slate-700">
                   <BarChart3 className="av-c-primary h-4 w-4 shrink-0" />
@@ -689,7 +746,7 @@ export default function AVDCDashboard() {
                   <span>👉</span> เลื่อนซ้าย-ขวาเพื่อดูข้อมูลเพิ่มเติม
                 </p>
                 <div className="overflow-x-auto rounded-xl">
-                  <table className="w-full min-w-[560px] border-collapse text-sm">
+                  <table className="w-full min-w-[560px] border-collapse text-sm tabular-nums">
                     <thead>
                       <tr>
                         <th rowSpan={2} className="border-b border-slate-200 p-2 text-left font-bold text-slate-600">Antidote / Vital Drug</th>
@@ -820,7 +877,7 @@ export default function AVDCDashboard() {
                   {/* รายการล่าสุดที่ต้องดูก่อน — พรีวิว 3 รายการวิกฤตสุด */}
                   {topWatchItems.length > 0 && (
                     <div className={`mt-3 rounded-xl border bg-white/90 p-3 ${hasCritical ? "border-red-100" : "border-slate-100"}`}>
-                      <p className="mb-2 text-xs font-bold text-slate-500">รายการล่าสุดที่ต้องดูก่อน</p>
+                      <p className="mb-2 text-xs font-bold text-slate-500">ต้องดูก่อน (เร่งด่วนสุด)</p>
                       <div className="space-y-1">
                         {topWatchItems.map((w, idx) => {
                           const s = STATUS[w.status];
@@ -857,9 +914,12 @@ export default function AVDCDashboard() {
               </div>
 
               {/* คำแนะนำการแปลผล (คงเหลือ) — ย้ายมาอยู่แถวเดียวกับรายการที่ต้องติดตาม */}
-              <div className="av-card rounded-3xl p-4">
-                <p className="mb-3 text-sm font-bold text-slate-600">คำแนะนำการแปลผล (คงเหลือ)</p>
-                <div className="space-y-2.5 text-sm">
+              <details className="group av-card rounded-3xl p-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-slate-600 [&::-webkit-details-marker]:hidden">
+                  คำแนะนำการแปลผล (คงเหลือ)
+                  <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-90" />
+                </summary>
+                <div className="mt-3 space-y-2.5 text-sm">
                   {Object.entries(STATUS).map(([key, s]) => {
                     const Icon = s.icon;
                     let desc = "";
@@ -879,7 +939,7 @@ export default function AVDCDashboard() {
                     );
                   })}
                 </div>
-              </div>
+              </details>
 
               <div className="rounded-3xl border border-blue-100 bg-[#eef6ff] p-4 shadow-sm">
                 <p className="mb-1 flex items-center gap-1.5 text-sm font-bold text-[#20509e]">
@@ -1215,13 +1275,6 @@ export default function AVDCDashboard() {
             <span>© 2026 ระบบบันทึกจ่ายยา Antidote</span>
             <span className="h-3.5 w-px bg-slate-300"></span>
             <span className="text-slate-500 font-semibold">พัฒนาโดย สายัญ ธุนันทา</span>
-            <span className="h-3.5 w-px bg-slate-300"></span>
-
-            {/* Supabase Badge */}
-            <div className="flex items-center gap-1 rounded-full bg-emerald-50/50 border border-emerald-100/85 px-2.5 py-1 font-bold text-[#10b981] text-sm">
-              <Database className="h-2.5 w-2.5" />
-              <span>Supabase Connected</span>
-            </div>
           </div>
 
         </div>

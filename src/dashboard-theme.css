@@ -133,3 +133,7 @@ html[data-avdc-theme="dark"] .avd-dash .border-\[\#e4d9ff\] { border-color:rgba(
 html[data-avdc-theme="dark"] .avd-dash .bg-\[\#eef4ff\] { background-color:rgba(91,151,255,.07); }
 html[data-avdc-theme="dark"] .avd-dash .ring-\[\#f3b4b4\] { --tw-ring-color:rgba(255,122,122,.45); }
 html[data-avdc-theme="dark"] .avd-dash .bg-\[\#fef6df\] { background-color:var(--av-warning-soft); }
+
+/* จุดแทนช่องว่างในตาราง และกรอบการ์ดหน่วยงานหลักบนมือถือ */
+html[data-avdc-theme="dark"] .avd-dash .bg-slate-200 { background-color: var(--av-border-strong); }
+html[data-avdc-theme="dark"] .avd-dash .border-\[\#c9dafc\] { border-color: rgba(91,151,255,.35); }
