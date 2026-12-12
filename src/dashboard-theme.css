@@ -1,0 +1,126 @@
+/* =========================================================================
+   ธีมหน้าแดชบอร์ด AVDC (ใช้ร่วมกับ dispense-theme.css)
+   - ส่วนบน: สไตล์การ์ดสรุป / modal / ตาราง (ทั้งโหมดสว่างและมืด)
+   - ส่วนล่าง: แปลงสีคลาส Tailwind เดิมให้เป็นโทนมืด เฉพาะในหน้าแดชบอร์ด (.avd-dash)
+   ========================================================================= */
+
+/* ---------- การ์ดสรุปยอด 4 ใบ ---------- */
+.avd-summary {
+  background: linear-gradient(135deg, var(--tone-bg) 0%, var(--av-surface) 85%);
+  border: 1px solid var(--tone);
+  box-shadow: var(--av-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+.avd-summary::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--tone);
+  filter: saturate(2.4) brightness(0.85);
+}
+.avd-summary[role="button"]:hover { transform: translateY(-2px); box-shadow: var(--av-shadow-hover); }
+.avd-summary[role="button"]:active { transform: translateY(0); }
+.avd-summary[role="button"]:focus-visible { outline: 3px solid var(--av-ring); outline-offset: 2px; }
+.avd-summary-icon { background: var(--av-surface); box-shadow: inset 0 0 0 1px var(--tone); }
+
+/* ---------- Modal ---------- */
+.avd-modal { background: var(--av-surface); border: 1px solid var(--av-border); }
+
+/* ---------- ตาราง ---------- */
+.avd-dash table thead th { letter-spacing: 0.01em; }
+.avd-dash select option { background: var(--av-surface); color: var(--av-text); }
+
+/* ---------- โหมดมืด: ส่วนที่ไม่ใช่คลาส Tailwind ---------- */
+html[data-avdc-theme="dark"] .avd-summary {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tone) 11%, var(--av-surface)) 0%, var(--av-surface) 85%);
+  border-color: color-mix(in srgb, var(--tone) 30%, transparent);
+}
+html[data-avdc-theme="dark"] .avd-summary-icon {
+  background: color-mix(in srgb, var(--tone) 8%, var(--av-surface-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 30%, transparent);
+}
+/* พื้นสีพาสเทลภายในไอคอน SVG ให้โปร่งใสในโหมดมืด */
+html[data-avdc-theme="dark"] .avd-dash svg [fill="#eaf7ef"],
+html[data-avdc-theme="dark"] .avd-dash svg [fill="#fef6df"],
+html[data-avdc-theme="dark"] .avd-dash svg [fill="#f1eefc"],
+html[data-avdc-theme="dark"] .avd-dash svg [fill="#fff1ee"] { fill: transparent; }
+/* โลโก้ (PNG พื้นใส) ให้มีพื้นขาวในโหมดมืด จะได้อ่านตัวหนังสือสีกรมท่าออก */
+html[data-avdc-theme="dark"] .avd-dash .avd-logo { background: #ffffff; border-radius: 18px; padding: 4px; }
+/* วงแหวนตอน hover ช่องยอดคงเหลือ ไม่ให้มีขอบขาว */
+html[data-avdc-theme="dark"] .avd-dash * { --tw-ring-offset-color: var(--av-surface); }
+html[data-avdc-theme="dark"] .avd-dash .shadow-\[2px_0_5px_rgba\(0\,0\,0\,0\.02\)\] { box-shadow: 4px 0 8px -4px rgba(0, 0, 0, 0.6); }
+
+/* ---------- โหมดมืด: แปลงสีคลาส Tailwind เดิม ---------- */
+/* สร้างอัตโนมัติ: สีของแดชบอร์ดในโหมดมืด (แทนที่คลาส Tailwind เดิมเฉพาะใน .avd-dash) */
+html[data-avdc-theme="dark"] .avd-dash .bg-white { background-color:var(--av-surface); }
+html[data-avdc-theme="dark"] .avd-dash .bg-white\/90 { background-color:var(--av-surface-2); }
+html[data-avdc-theme="dark"] .avd-dash .bg-slate-50\/50 { background-color:var(--av-surface-2); }
+html[data-avdc-theme="dark"] .avd-dash .bg-slate-100 { background-color:var(--av-surface-3); }
+html[data-avdc-theme="dark"] .avd-dash .bg-slate-300 { background-color:var(--av-faint); }
+html[data-avdc-theme="dark"] .avd-dash .hover\:bg-white:hover { background-color:var(--av-surface); }
+html[data-avdc-theme="dark"] .avd-dash .hover\:bg-slate-50:hover { background-color:var(--av-surface-2); }
+html[data-avdc-theme="dark"] .avd-dash .hover\:bg-slate-50\/50:hover { background-color:var(--av-surface-2); }
+html[data-avdc-theme="dark"] .avd-dash .hover\:bg-slate-100:hover { background-color:var(--av-surface-3); }
+html[data-avdc-theme="dark"] .avd-dash .hover\:bg-red-50:hover { background-color:var(--av-danger-soft); }
+html[data-avdc-theme="dark"] .avd-dash .focus\:bg-white:focus { background-color:var(--av-surface); }
+html[data-avdc-theme="dark"] .avd-dash .text-slate-800 { color:var(--av-text); }
+html[data-avdc-theme="dark"] .avd-dash .text-slate-700 { color:var(--av-text); }
+html[data-avdc-theme="dark"] .avd-dash .text-slate-600 { color:var(--av-text-2); }
+html[data-avdc-theme="dark"] .avd-dash .text-slate-500 { color:var(--av-muted); }
+html[data-avdc-theme="dark"] .avd-dash .text-slate-400 { color:var(--av-faint); }
+html[data-avdc-theme="dark"] .avd-dash .text-slate-300 { color:#43506b; }
+html[data-avdc-theme="dark"] .avd-dash .hover\:text-slate-600:hover { color:var(--av-text-2); }
+html[data-avdc-theme="dark"] .avd-dash .hover\:text-red-500:hover { color:var(--av-danger); }
+html[data-avdc-theme="dark"] .avd-dash .hover\:text-\[\#007bff\]:hover { color:var(--av-primary); }
+html[data-avdc-theme="dark"] .avd-dash .border-slate-100 { border-color:var(--av-border); }
+html[data-avdc-theme="dark"] .avd-dash .border-slate-200 { border-color:var(--av-border); }
+html[data-avdc-theme="dark"] .avd-dash .border-red-100 { border-color:var(--av-danger-border); }
+html[data-avdc-theme="dark"] .avd-dash .border-red-200 { border-color:var(--av-danger-border); }
+html[data-avdc-theme="dark"] .avd-dash .border-amber-100 { border-color:var(--av-warning-border); }
+html[data-avdc-theme="dark"] .avd-dash .border-orange-100 { border-color:rgba(255,154,77,.3); }
+html[data-avdc-theme="dark"] .avd-dash .border-blue-100 { border-color:rgba(91,151,255,.28); }
+html[data-avdc-theme="dark"] .avd-dash .border-emerald-100\/85 { border-color:var(--av-success-border); }
+html[data-avdc-theme="dark"] .avd-dash .focus\:border-blue-500:focus { border-color:var(--av-primary); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#eaf7ef\] { background-color:var(--av-success-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#eaf7ef\]\/70 { background-color:rgba(61,220,154,.06); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#fef6df\] { background-color:var(--av-warning-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#fdeaea\] { background-color:var(--av-danger-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#fdead0\] { background-color:var(--av-orange-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#fff5f5\] { background-color:rgba(255,122,122,.06); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#eef6ff\] { background-color:var(--av-primary-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#eaf1fb\] { background-color:var(--av-primary-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#e8f1fd\] { background-color:var(--av-primary-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-red-100 { background-color:var(--av-danger-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-orange-50 { background-color:var(--av-orange-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-emerald-50\/50 { background-color:var(--av-success-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#0d2a63\]\/5 { background-color:var(--av-primary-soft); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#0d2a63\] { background-color:var(--av-primary-solid); }
+html[data-avdc-theme="dark"] .avd-dash .hover\:bg-\[\#0d2a63\]\/90:hover { background-color:var(--av-primary-hover); }
+html[data-avdc-theme="dark"] .avd-dash .bg-\[\#007bff\] { background-color:var(--av-primary-solid); }
+html[data-avdc-theme="dark"] .avd-dash .hover\:bg-\[\#0062cc\]:hover { background-color:var(--av-primary-hover); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#16a34a\] { color:var(--av-success); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#dc2626\] { color:var(--av-danger); }
+html[data-avdc-theme="dark"] .avd-dash .text-red-600 { color:var(--av-danger); }
+html[data-avdc-theme="dark"] .avd-dash .text-red-500 { color:var(--av-danger); }
+html[data-avdc-theme="dark"] .avd-dash .text-red-700 { color:#ff9b9b; }
+html[data-avdc-theme="dark"] .avd-dash .text-red-400 { color:var(--av-danger); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#b3540c\] { color:var(--av-orange); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#d97706\] { color:var(--av-warning); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#b7860b\] { color:var(--av-warning); }
+html[data-avdc-theme="dark"] .avd-dash .text-amber-600 { color:var(--av-warning); }
+html[data-avdc-theme="dark"] .avd-dash .text-amber-500 { color:var(--av-warning); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#20509e\] { color:var(--av-primary-text); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#1e589e\] { color:var(--av-primary-text); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#0d2a63\] { color:var(--av-primary-text); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#007bff\] { color:var(--av-primary); }
+html[data-avdc-theme="dark"] .avd-dash .text-blue-600 { color:var(--av-primary); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#1b723a\] { color:var(--av-success); }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#e2931a\] { color:#f5b54a; }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#5e3edc\] { color:#a993ff; }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#7c5cf0\] { color:#a993ff; }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#dc6b4f\] { color:#ff9578; }
+html[data-avdc-theme="dark"] .avd-dash .text-\[\#10b981\] { color:var(--av-success); }

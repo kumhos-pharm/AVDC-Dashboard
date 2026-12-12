@@ -28,9 +28,13 @@ import {
   ArrowUp,
   ArrowDown,
   SlidersHorizontal,
+  ChevronRight,
 } from "lucide-react";
 import { useAvdcData } from "./useAvdcData";
 import avdcLogo from "./assets/avdc-logo.png";
+import { useDispenseTheme, ThemeToggle } from "./DispenseTheme";
+import "./dispense-theme.css";
+import "./dashboard-theme.css";
 
 const NAVY = "#0d2a63";
 const NAVY_DEEP = "#0a1f4d";
@@ -105,32 +109,18 @@ function SummaryCard({ customIcon, label, value, unit, borderColor, bg, isLast, 
           onClick(e);
         }
       }}
-      className={`flex items-center gap-3 rounded-2xl border-2 p-3 shadow-sm bg-white font-['Kanit'] w-full min-w-0 transition ${
-        clickable ? "cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0" : ""
-      }`}
-      style={{ borderColor: borderColor, backgroundColor: bg }}
+      className={`avd-summary group relative flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-2xl p-3.5 pl-4 font-['Kanit'] ${clickable ? "cursor-pointer" : ""}`}
+      style={{ "--tone": borderColor, "--tone-bg": bg }}
     >
-      <div className="shrink-0">{customIcon}</div>
-      <div className="flex-1 min-w-0">
-        <span className="text-xs font-bold text-slate-500 leading-tight block mb-0.5 truncate">{label}</span>
-        {isLast ? (
-          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0">
-            <span className="text-2xl md:text-3xl font-black text-slate-800 leading-none whitespace-nowrap">
-              {value}
-            </span>
-            {unit && (
-              <span className="text-xs font-bold text-slate-400 leading-tight">
-                {unit}
-              </span>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0">
-            <span className="text-2xl md:text-3xl font-black text-slate-800 leading-none whitespace-nowrap">{value}</span>
-            {unit && <span className="text-xs font-bold text-slate-400 leading-tight">{unit}</span>}
-          </div>
-        )}
+      <div className="avd-summary-icon flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">{customIcon}</div>
+      <div className="min-w-0 flex-1">
+        <span className="av-muted mb-1 block truncate text-xs font-bold leading-tight">{label}</span>
+        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0">
+          <span className="av-text whitespace-nowrap text-2xl font-black leading-none tabular-nums md:text-3xl">{value}</span>
+          {unit && <span className="av-faint text-xs font-bold leading-tight">{unit}</span>}
+        </div>
       </div>
+      {clickable && <ChevronRight className="av-faint h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />}
     </div>
   );
 }
@@ -142,11 +132,11 @@ function DetailModal({ open, onClose, title, subtitle, icon, children }) {
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 font-['Kanit']"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 font-['Kanit'] backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[85vh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col"
+        className="avd-modal w-full max-w-2xl max-h-[85vh] overflow-hidden rounded-3xl shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-100 p-4">
@@ -200,6 +190,8 @@ function formatThaiDateTime(iso) {
 export default function AVDCDashboard() {
   const { loading, refreshing, error, departments, drugRows, totalDrugCount, totalQuantity, lastUpdated, expiringLots, lotsByDrugDept, reload } = useAvdcData();
   const navigate = useNavigate();
+  // โหมดสว่าง / มืด / อัตโนมัติ (UI เท่านั้น — ใช้ค่าร่วมกับหน้าบันทึกจ่ายยา)
+  const { mode: themeMode, setMode: setThemeMode } = useDispenseTheme();
   const [query, setQuery] = useState("");
   const [filterDept, setFilterDept] = useState("all"); // "all" | ชื่อหน่วยงาน — แสดงเฉพาะยาที่มีของในหน่วยงานนี้
   const [filterStatus, setFilterStatus] = useState("all"); // "all" | "low" | "near" | "over" | "ok"
@@ -366,7 +358,7 @@ export default function AVDCDashboard() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[400px] w-full items-center justify-center gap-2 bg-[#eef1f6] text-slate-500 font-['Kanit']">
+      <div className="flex min-h-[400px] w-full items-center justify-center gap-2 av-app avd-dash text-slate-500 font-['Kanit']">
         <Loader2 className="h-5 w-5 animate-spin" /> กำลังโหลดข้อมูล...
       </div>
     );
@@ -374,7 +366,7 @@ export default function AVDCDashboard() {
 
   if (error) {
     return (
-      <div className="flex min-h-[400px] w-full flex-col items-center justify-center gap-2 bg-[#eef1f6] p-6 text-center text-slate-500 font-['Kanit']">
+      <div className="flex min-h-[400px] w-full flex-col items-center justify-center gap-2 av-app avd-dash p-6 text-center text-slate-500 font-['Kanit']">
         <AlertOctagon className="h-8 w-8 text-red-400" />
         <p className="font-bold text-red-500">ดึงข้อมูลไม่สำเร็จ</p>
         <p className="max-w-md text-xs text-slate-400">{error.message || "โปรดตรวจสอบสิทธิ์ในการเชื่อมต่อ"}</p>
@@ -383,7 +375,7 @@ export default function AVDCDashboard() {
   }
 
   return (
-    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-[#eef1f6] font-['Kanit'] text-slate-800 avdc-crisp-text">
+    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden av-app avd-dash font-['Kanit'] text-slate-800 avdc-crisp-text">
       <style>{`
         .avdc-crisp-text, .avdc-crisp-text * {
           -webkit-font-smoothing: subpixel-antialiased;
@@ -401,16 +393,16 @@ export default function AVDCDashboard() {
         <div className="mb-4">
           
           {/* ส่วนหัว และ การ์ดข้อมูล 4 ใบ */}
-          <div className="rounded-2xl bg-white p-4 md:p-5 border border-slate-100 shadow-sm flex flex-col justify-between gap-4 min-w-0">
+          <div className="av-card av-header av-card-accent rounded-3xl p-4 pt-5 md:p-5 md:pt-6 flex flex-col justify-between gap-4 min-w-0">
             
             {/* โลโก้, ชื่อศูนย์ และ แถบอัปเดตล่าสุด */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3 md:gap-4 min-w-0">
-                <div className="shrink-0">
+                <div className="avd-logo shrink-0">
                   <img src={avdcLogo} alt="AVDC Logo" className="h-12 w-12 sm:h-20 sm:w-20 md:h-24 md:w-24 object-contain" />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tight truncate" style={{ color: NAVY }}>
+                  <h1 className="av-brand-title text-xl sm:text-3xl md:text-4xl font-black tracking-tight truncate">
                     AVDC DASHBOARD
                   </h1>
                   <p className="text-sm sm:text-lg md:text-xl font-bold leading-normal truncate">
@@ -421,8 +413,14 @@ export default function AVDCDashboard() {
                 </div>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2 self-start sm:justify-end sm:self-center">
+              {/* ปรับโหมดสว่าง / มืด */}
+              <div className="av-glass rounded-2xl px-1.5 py-1.5">
+                <ThemeToggle mode={themeMode} onChange={setThemeMode} />
+              </div>
+
               {/* กล่องอัปเดตข้อมูล */}
-              <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 px-3 py-2 text-sm self-start sm:self-center">
+              <div className="av-glass flex items-center gap-3 rounded-2xl px-3 py-2 text-sm">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0d2a63]/5 text-[#0d2a63]">
                   <Calendar className="h-4 w-4" />
                 </div>
@@ -439,6 +437,7 @@ export default function AVDCDashboard() {
                 >
                   <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
                 </button>
+              </div>
               </div>
             </div>
 
@@ -496,10 +495,10 @@ export default function AVDCDashboard() {
           <main className="space-y-4 min-w-0">
             
             {/* ตารางหลัก: ยาในแต่ละหน่วยงาน */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm min-w-0">
+            <div className="av-card rounded-3xl p-4 md:p-5 min-w-0">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 text-base font-bold text-slate-700">
-                  <MapPin className="h-4 w-4 shrink-0" style={{ color: NAVY }} />
+                  <MapPin className="av-c-primary h-4 w-4 shrink-0" />
                   ยา Antidote &amp; Vital Drug ที่มีในหน่วยงาน (แสดงเฉพาะคงเหลือ)
                 </h2>
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -679,9 +678,9 @@ export default function AVDCDashboard() {
 
             {/* ตารางเปรียบเทียบ Min/Max */}
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm min-w-0">
+              <div className="av-card rounded-3xl p-4 md:p-5 min-w-0">
                 <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-slate-700">
-                  <BarChart3 className="h-4 w-4 shrink-0" style={{ color: NAVY }} />
+                  <BarChart3 className="av-c-primary h-4 w-4 shrink-0" />
                   <span className="truncate">สถานะคงคลัง (ศูนย์ AVDC และ คลังยา)</span>
                 </h2>
                 <p className="mb-2 flex items-center gap-1 text-xs font-semibold text-slate-400 sm:hidden">
@@ -759,7 +758,7 @@ export default function AVDCDashboard() {
               <div className="flex flex-col gap-4">
 
               {/* การ์ดรายการติดตามด่วน */}
-              <div className="rounded-2xl border border-red-100 bg-[#fff5f5] p-4 shadow-sm flex flex-col justify-between">
+              <div className="rounded-3xl border border-red-100 bg-[#fff5f5] p-4 shadow-sm flex flex-col justify-between">
                 <div>
                   <h3 className="mb-3 text-sm font-black text-red-700 tracking-wide uppercase">รายการที่ต้องติดตาม</h3>
                   <div className="space-y-2.5">
@@ -856,7 +855,7 @@ export default function AVDCDashboard() {
               </div>
 
               {/* คำแนะนำการแปลผล (คงเหลือ) — ย้ายมาอยู่แถวเดียวกับรายการที่ต้องติดตาม */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="av-card rounded-3xl p-4">
                 <p className="mb-3 text-sm font-bold text-slate-600">คำแนะนำการแปลผล (คงเหลือ)</p>
                 <div className="space-y-2.5 text-sm">
                   {Object.entries(STATUS).map(([key, s]) => {
@@ -880,9 +879,9 @@ export default function AVDCDashboard() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-blue-100 bg-[#eef6ff] p-4 shadow-sm">
+              <div className="rounded-3xl border border-blue-100 bg-[#eef6ff] p-4 shadow-sm">
                 <p className="mb-1 flex items-center gap-1.5 text-sm font-bold text-[#20509e]">
-                  <Lightbulb className="h-4.5 w-4.5" /> ไม่พบยาในหน่วยงานของท่าน?
+                  <Lightbulb className="h-[18px] w-[18px]" /> ไม่พบยาในหน่วยงานของท่าน?
                 </p>
                 <p className="text-sm text-slate-600">โปรดติดต่อ ศูนย์ AVDC (Phar-OPD)</p>
                 <p className="text-base font-bold text-slate-800 mt-1">โทร. 042-33440 , 042-334412-3 ต่อ 3101</p>
@@ -1280,4 +1279,4 @@ function ExpiringSoonIcon({ className = "h-11 w-11 text-[#dc6b4f]" }) {
       <rect x="26" y="4" width="12" height="6" rx="2" fill="#dc6b4f" />
     </svg>
   );
-}
+}
